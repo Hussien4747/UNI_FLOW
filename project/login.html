@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description"
+        content="Login or sign up to uniflow – the anonymous academic communication platform for students and faculty." />
+    <title>Login - uniflow</title>
+    <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@300;400;600&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="style.css" />
+    <script src="db.js"></script>
+
+</head>
+
+<body class="login-page-body">
+
+    <div id="liquid-ether-container"></div>
+    <canvas id="particle-network-canvas"></canvas>
+    <div class="login-header-actions">
+        <button class="back-home-btn" onclick="window.location.href='index.html'">← Back to Home</button>
+        <button id="themeToggle" class="theme-toggle-btn" title="Toggle Theme">
+            <svg class="sun-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="5"></circle>
+                <line x1="12" y1="1" x2="12" y2="3"></line>
+                <line x1="12" y1="21" x2="12" y2="23"></line>
+                <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+                <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+                <line x1="1" y1="12" x2="3" y2="12"></line>
+                <line x1="21" y1="12" x2="23" y2="12"></line>
+                <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+                <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+            </svg>
+            <svg class="moon-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+            </svg>
+        </button>
+    </div>
+
+    <main class="login-page-wrapper animate-fade-in">
+        <div class="modal-glass auth-glass standalone-auth">
+            <div class="auth-slider" id="authSlider">
+
+                <div class="auth-form-box">
+                    <h2 class="modal-title">Welcome Back</h2>
+
+                    <form id="loginForm" onsubmit="handleLogin(event)">
+                        <div class="input-group">
+                            <input type="email" id="loginEmail" required placeholder=" " />
+                            <label>Academic Email</label>
+                        </div>
+                        <div class="input-group">
+                            <input type="password" id="loginPassword" required placeholder=" " />
+                            <label>Password</label>
+                            <button type="button" class="password-toggle"
+                                onclick="togglePasswordVisibility('loginPassword', this)">
+                                <svg viewBox="0 0 24 24" class="eye-icon">
+                                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                                    <circle cx="12" cy="12" r="3"></circle>
+                                </svg>
+                            </button>
+                        </div>
+                        <div class="remember-forgot">
+                            <div class="checkbox-wrapper">
+                                <input id="terms-checkbox-37" name="checkbox" type="checkbox" />
+                                <label class="terms-label" for="terms-checkbox-37">
+                                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 200 200"
+                                        class="checkbox-svg">
+                                        <mask fill="white" id="path-1-inside-1_476_5-37">
+                                            <rect height="200" width="200"></rect>
+                                        </mask>
+                                        <rect mask="url(#path-1-inside-1_476_5-37)" stroke-width="40"
+                                            class="checkbox-box" height="200" width="200"></rect>
+                                        <path stroke-width="15" d="M52 111.018L76.9867 136L149 64"
+                                            class="checkbox-tick"></path>
+                                    </svg>
+                                    <span class="label-text">Remember me</span>
+                                </label>
+                            </div>
+                            <a href='/reset-password.html'>Forgot Password?</a>
+                        </div>
+
+                        <button type="submit" class="auth-submit-btn">Login</button>
+
+                        <div class="auth-switch">
+                            <p>Don't have an account? <a onclick="switchAuth('register')">Sign Up</a></p>
+                        </div>
+                    </form>
+                </div>
+
+                <div class="auth-form-box">
+                    <h2 class="modal-title">Create Account</h2>
+
+                    <form onsubmit="handleRegister(event)">
+                        <div class="input-group">
+                            <input type="text" id="registerName" required placeholder=" " />
+                            <label>Full Name</label>
+                        </div>
+                        <div class="input-group">
+                            <input type="email" id="registerEmail" required placeholder=" " />
+                            <label>Academic Email</label>
+                        </div>
+                        <!-- Doctor-only subject field: shown/hidden by JS -->
+                        <div class="input-group" id="subjectFieldWrap" style="display:none">
+                            <input type="text" id="registerSubject" placeholder=" " />
+                            <label>Your Subject / Department</label>
+                        </div>
+                        <!-- Student-only batch field: shown/hidden by JS -->
+                        <div class="input-group autocomplete-group" id="batchFieldWrap">
+                            <input type="text" id="registerBatchDisplay" required autocomplete="on" placeholder=" " />
+                            <input type="hidden" id="registerBatch" required />
+                            <label>Graduation Batch</label>
+                            <div class="autocomplete-dropdown" id="batchDropdown">
+                                <ul id="batchOptionsList">
+                                    <li data-value="2024">Class of 2024</li>
+                                    <li data-value="2025">Class of 2025</li>
+                                    <li data-value="2026">Class of 2026</li>
+                                    <li data-value="2027">Class of 2027</li>
+                                </ul>
+                            </div>
+                        </div>
+                        <div class="input-group" style="margin-bottom:8px;">
+                            <input type="password" id="registerPassword" required placeholder=" "
+                                oninput="checkPwdStrength(this.value)" />
+                            <label>Password</label>
+                            <button type="button" class="password-toggle"
+                                onclick="togglePasswordVisibility('registerPassword', this)">
+                                <svg viewBox="0 0 24 24" class="eye-icon">
+                                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                                    <circle cx="12" cy="12" r="3"></circle>
+                                </svg>
+                            </button>
+                        </div>
+                        <div class="pwd-strength-wrap" style="margin-bottom:18px; padding: 0 2px;">
+                            <div class="pwd-strength-bar-bg">
+                                <div class="pwd-strength-bar" id="pwdStrBar"></div>
+                            </div>
+                            <div class="pwd-strength-label" id="pwdStrLabel" style="color:var(--text-muted);">Enter a
+                                password</div>
+                        </div>
+                        <div class="gender-selection">
+                            <p class="gender-label">Select Gender:</p>
+                            <div class="gender-options">
+                                <label class="gender-card male">
+                                    <input type="radio" name="gender" value="male" checked>
+                                    <div class="card-content">
+                                        <span class="icon"></span>
+                                        <span class="text">Male</span>
+                                    </div>
+                                </label>
+                                <label class="gender-card female">
+                                    <input type="radio" name="gender" value="female">
+                                    <div class="card-content">
+                                        <span class="icon"></span>
+                                        <span class="text">Female</span>
+                                    </div>
+                                </label>
+                            </div>
+                        </div>
+                        <button type="submit" class="auth-submit-btn">Sign Up</button>
+                        <div class="auth-switch">
+                            <p>Already have an account? <a onclick="switchAuth('login')">Login</a></p>
+                        </div>
+                    </form>
+                </div>
+
+            </div>
+
+        </div>
+        </div>
+    </main>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" defer></script>
+    <script src="script.js" defer></script>
+    <script src="enhancements.js" defer></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const params = new URLSearchParams(window.location.search);
+            const roleParam = params.get('role');
+            if (roleParam) {
+                const titles = {
+                    'student_affairs': 'Student Affairs Login',
+                    'vice_dean': 'Vice Dean Login',
+                    'dean': "Dean's Office Login"
+                };
+                const titleEls = document.querySelectorAll('.modal-title');
+                if (titleEls.length > 0 && titles[roleParam]) {
+                    titleEls[0].innerHTML = `<span style="font-size:14px;color:var(--primary-color);text-transform:uppercase;letter-spacing:1px;">Administration Authentication</span><br>${titles[roleParam]}`;
+                }
+                const switchEl = document.querySelector('.auth-switch');
+                if (switchEl) switchEl.style.display = 'none';
+            }
+
+            // Autocomplete Logic
+            const inputDisplay = document.getElementById('registerBatchDisplay');
+            const hiddenInput = document.getElementById('registerBatch');
+            const dropdown = document.getElementById('batchDropdown');
+            const optionsList = document.getElementById('batchOptionsList');
+
+            if (inputDisplay && hiddenInput && dropdown && optionsList) {
+                const options = Array.from(optionsList.querySelectorAll('li'));
+
+                inputDisplay.addEventListener('focus', () => {
+                    dropdown.classList.add('active');
+                    options.forEach(opt => opt.style.display = 'block'); // reset filter
+                });
+
+                inputDisplay.addEventListener('input', (e) => {
+                    const filter = e.target.value.toLowerCase();
+                    dropdown.classList.add('active');
+                    let hasVisible = false;
+                    options.forEach(opt => {
+                        const text = opt.textContent.toLowerCase();
+                        if (text.includes(filter)) {
+                            opt.style.display = 'block';
+                            hasVisible = true;
+                        } else {
+                            opt.style.display = 'none';
+                        }
+                    });
+                    if (!hasVisible) {
+                        dropdown.classList.remove('active');
+                    }
+                });
+
+                options.forEach(opt => {
+                    opt.addEventListener('click', () => {
+                        inputDisplay.value = opt.textContent;
+                        hiddenInput.value = opt.dataset.value;
+                        dropdown.classList.remove('active');
+                    });
+                });
+
+                document.addEventListener('click', (e) => {
+                    if (!document.getElementById('batchFieldWrap').contains(e.target)) {
+                        dropdown.classList.remove('active');
+                        
+                        // Enforce hidden input update if they typed exactly matching text but didn't click
+                        const matchedOpt = options.find(o => o.textContent.toLowerCase() === inputDisplay.value.toLowerCase());
+                        if (matchedOpt) {
+                            inputDisplay.value = matchedOpt.textContent;
+                            hiddenInput.value = matchedOpt.dataset.value;
+                        } else {
+                            // If invalid custom typing, clear it or leave it (we clear hidden input)
+                            hiddenInput.value = "";
+                        }
+                    }
+                });
+            }
+        });
+
+        function checkPwdStrength(val) {
+            const bar = document.getElementById('pwdStrBar');
+            const label = document.getElementById('pwdStrLabel');
+            if (!bar || !label) return;
+            let score = 0;
+            if (val.length >= 8) score++;
+            if (/[A-Z]/.test(val)) score++;
+            if (/[0-9]/.test(val)) score++;
+            if (/[^A-Za-z0-9]/.test(val)) score++;
+            const levels = [
+                { pct: '0%', color: 'transparent', text: 'Enter a password', tColor: 'var(--text-muted)' },
+                { pct: '25%', color: '#ff4757', text: 'Weak', tColor: '#ff4757' },
+                { pct: '50%', color: '#f1c40f', text: 'Fair', tColor: '#f1c40f' },
+                { pct: '75%', color: 'rgba(var(--primary-rgb,155,199,243),1)', text: 'Strong', tColor: 'rgba(155,199,243,1)' },
+                { pct: '100%', color: '#2ecc71', text: 'Very Strong 💪', tColor: '#2ecc71' },
+            ];
+            const lvl = val.length === 0 ? levels[0] : levels[Math.min(score, 4)];
+            bar.style.width = lvl.pct;
+            bar.style.background = lvl.color;
+            label.textContent = lvl.text;
+            label.style.color = lvl.tColor;
+        }
+    </script>
+    <div id="toast-container"></div>
+</body>
+
+</html>

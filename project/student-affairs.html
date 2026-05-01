@@ -1,0 +1,1052 @@
+
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description"
+        content="Uni-Flow Student Affairs Dashboard – Manage student registrations, inquiries, and moderation." />
+    <title>Student Affairs – uniflow Admin</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css" />
+    <script src="db.js"></script>
+    <script>let _t = localStorage.getItem('theme') || 'light'; document.documentElement.setAttribute('data-theme', _t);</script>
+    <style>
+
+
+        /*
+  LAYOUT FIX:
+  .admin-sidebar is position:fixed, so it leaves normal doc flow.
+  A CSS Grid on the parent is wrong here — the only in-flow child
+  (.admin-main) would land in the FIRST column (260px), not 1fr.
+  Solution: use a plain block layout; .admin-main gets margin-left
+  to clear the fixed sidebar, and width/min-width to fill the rest.
+*/
+        .admin-layout {
+            display: block;
+            /* NOT grid — sidebar is fixed-positioned */
+            min-height: 100dvh;
+        }
+
+        .admin-sidebar {
+            position: fixed;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            width: 260px;
+            background: rgba(0, 0, 0, .25);
+            backdrop-filter: blur(20px);
+            border-right: 1px solid var(--glass-border);
+            display: flex;
+            flex-direction: column;
+            z-index: 100;
+            padding: 0;
+        }
+
+        [data-theme="light"] .admin-sidebar {
+            background: rgba(255, 255, 255, .5);
+        }
+
+        .admin-sidebar-header {
+            padding: 28px 24px 20px;
+            border-bottom: 1px solid var(--glass-border);
+        }
+
+        .admin-logo {
+            font-size: 22px;
+            font-weight: 800;
+            margin-bottom: 4px;
+        }
+
+        .admin-logo .uni {
+            color: var(--primary-color);
+        }
+
+        .admin-role-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 700;
+            background: rgba(var(--primary-rgb), .15);
+            color: var(--primary-color);
+            border: 1px solid rgba(var(--primary-rgb), .3);
+            letter-spacing: .5px;
+            text-transform: uppercase;
+            margin-top: 8px;
+        }
+
+        .admin-nav {
+            flex: 1;
+            padding: 20px 0;
+            overflow-y: auto;
+        }
+
+        .admin-nav-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 24px;
+            color: var(--text-muted);
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all .2s;
+            border: none;
+            background: none;
+            width: 100%;
+            text-align: left;
+            text-decoration: none;
+        }
+
+        .admin-nav-item:hover {
+            color: var(--text-main);
+            background: rgba(var(--primary-rgb), .08);
+        }
+
+        .admin-nav-item.active {
+            color: var(--primary-color);
+            background: rgba(var(--primary-rgb), .1);
+            border-right: 3px solid var(--primary-color);
+        }
+
+        .admin-nav-item svg {
+            width: 18px;
+            height: 18px;
+            stroke: currentColor;
+            fill: none;
+            stroke-width: 2;
+            flex-shrink: 0;
+        }
+
+        .admin-nav-section {
+            padding: 8px 24px 4px;
+            font-size: 10px;
+            font-weight: 700;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        /* Main content — fills all space to the right of the fixed sidebar */
+        .admin-main {
+            margin-left: 260px;
+            /* clear the fixed sidebar */
+            width: calc(100% - 260px);
+            /* explicit width prevents shrink-wrap */
+            min-width: 0;
+            /* prevent flex/grid blowout in children */
+            padding: 40px 40px 80px;
+            min-height: 100dvh;
+            box-sizing: border-box;
+            /* padding included in width calculation */
+        }
+
+        /* ── FIXED HEADER: no overlap on any screen size ── */
+        .admin-topbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            flex-wrap: wrap;
+            margin-bottom: 40px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid var(--glass-border);
+        }
+
+        .admin-topbar-left {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .admin-page-title {
+            font-size: clamp(18px, 2.5vw, 30px);
+            font-weight: 800;
+            color: var(--text-main);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .admin-page-sub {
+            font-size: 13px;
+            color: var(--text-muted);
+            margin-top: 4px;
+        }
+
+        .admin-topbar-actions {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-shrink: 0;
+        }
+
+        .admin-stats {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 20px;
+            margin-bottom: 40px;
+        }
+
+        .admin-stat-card {
+            background: var(--glass-bg);
+            backdrop-filter: blur(12px);
+            border: 1px solid var(--glass-border);
+            border-radius: 18px;
+            padding: 22px 24px;
+            transition: transform .25s, border-color .25s;
+            border-top: 3px solid transparent;
+        }
+
+        .admin-stat-card:hover {
+            transform: translateY(-3px);
+        }
+
+        .admin-stat-card.green {
+            border-top-color: #2ecc71;
+        }
+
+        .admin-stat-card.blue {
+            border-top-color: var(--primary-color);
+        }
+
+        .admin-stat-card.amber {
+            border-top-color: #f6b93b;
+        }
+
+        .admin-stat-card.red {
+            border-top-color: #ff4757;
+        }
+
+        .admin-stat-num {
+            font-size: 38px;
+            font-weight: 800;
+            line-height: 1;
+            margin-bottom: 6px;
+        }
+
+        .admin-stat-num.green {
+            color: #2ecc71;
+        }
+
+        .admin-stat-num.blue {
+            background: linear-gradient(135deg, var(--secondary-color), var(--primary-color));
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .admin-stat-num.amber {
+            color: #f6b93b;
+        }
+
+        .admin-stat-num.red {
+            color: #ff4757;
+        }
+
+        .admin-stat-label {
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: .5px;
+        }
+
+        .admin-section-title {
+            font-size: 18px;
+            font-weight: 800;
+            color: var(--text-main);
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .admin-section-title .badge {
+            font-size: 11px;
+            font-weight: 700;
+            padding: 3px 10px;
+            border-radius: 20px;
+            background: rgba(var(--primary-rgb), .15);
+            color: var(--primary-color);
+        }
+
+        .admin-table {
+            background: var(--glass-bg);
+            backdrop-filter: blur(12px);
+            border: 1px solid var(--glass-border);
+            border-radius: 18px;
+            overflow: hidden;
+            margin-bottom: 40px;
+        }
+
+        .admin-table-header {
+            display: grid;
+            padding: 14px 20px;
+            background: rgba(0, 0, 0, .1);
+            border-bottom: 1px solid var(--glass-border);
+            font-size: 11px;
+            font-weight: 700;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: .5px;
+        }
+
+        [data-theme="light"] .admin-table-header {
+            background: rgba(0, 0, 0, .04);
+        }
+
+        .admin-table-row {
+            display: grid;
+            padding: 16px 20px;
+            align-items: center;
+            border-bottom: 1px solid var(--glass-border);
+            transition: background .2s;
+        }
+
+        .admin-table-row:last-child {
+            border-bottom: none;
+        }
+
+        .admin-table-row:hover {
+            background: rgba(var(--primary-rgb), .05);
+        }
+
+        .reg-grid {
+            grid-template-columns: 40px 1fr 1.2fr 0.8fr 0.7fr 1fr;
+            gap: 12px;
+        }
+
+        .ticket-grid {
+            grid-template-columns: 0.6fr 1.4fr 0.8fr 0.7fr 0.7fr 1.2fr;
+            gap: 12px;
+        }
+
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 3px 10px;
+            border-radius: 20px;
+            font-size: 10px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: .5px;
+        }
+
+        .badge-pending {
+            background: rgba(246, 185, 59, .15);
+            color: #f6b93b;
+            border: 1px solid rgba(246, 185, 59, .3);
+        }
+
+        .badge-approved {
+            background: rgba(46, 204, 113, .15);
+            color: #2ecc71;
+            border: 1px solid rgba(46, 204, 113, .3);
+        }
+
+        .badge-rejected {
+            background: rgba(255, 71, 87, .15);
+            color: #ff4757;
+            border: 1px solid rgba(255, 71, 87, .3);
+        }
+
+        .badge-responded {
+            background: rgba(var(--primary-rgb), .15);
+            color: var(--primary-color);
+            border: 1px solid rgba(var(--primary-rgb), .3);
+        }
+
+        .badge-resolved {
+            background: rgba(46, 204, 113, .15);
+            color: #2ecc71;
+            border: 1px solid rgba(46, 204, 113, .3);
+        }
+
+        .admin-mini-btn {
+            padding: 6px 14px;
+            border-radius: 10px;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            border: none;
+            transition: all .2s;
+        }
+
+        .btn-approve {
+            background: rgba(46, 204, 113, .15);
+            color: #2ecc71;
+            border: 1px solid rgba(46, 204, 113, .3);
+        }
+
+        .btn-approve:hover {
+            background: #2ecc71;
+            color: #fff;
+        }
+
+        .btn-reject {
+            background: rgba(255, 71, 87, .1);
+            color: #ff4757;
+            border: 1px solid rgba(255, 71, 87, .3);
+        }
+
+        .btn-reject:hover {
+            background: #ff4757;
+            color: #fff;
+        }
+
+        .btn-escalate {
+            background: rgba(246, 185, 59, .12);
+            color: #f6b93b;
+            border: 1px solid rgba(246, 185, 59, .3);
+        }
+
+        .btn-escalate:hover {
+            background: #f6b93b;
+            color: #000;
+        }
+
+        .btn-override {
+            background: rgba(255, 71, 87, .08);
+            color: #ff4757;
+            border: 1px solid rgba(255, 71, 87, .25);
+            font-size: 11px;
+        }
+
+        .btn-override:hover {
+            background: #ff4757;
+            color: #fff;
+        }
+
+        .cell-name {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .cell-avatar {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            border: 1.5px solid rgba(var(--primary-rgb), .3);
+            overflow: hidden;
+            flex-shrink: 0;
+        }
+
+        .cell-avatar img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .cell-name-text {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--text-main);
+        }
+
+        .cell-sub {
+            font-size: 11px;
+            color: var(--text-muted);
+        }
+
+        .cell-text {
+            font-size: 13px;
+            color: var(--text-muted);
+        }
+
+        .admin-tabs {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 24px;
+            border-bottom: 1px solid var(--glass-border);
+            padding-bottom: 12px;
+        }
+
+        .override-warning {
+            background: rgba(255, 71, 87, .08);
+            border: 1px solid rgba(255, 71, 87, .25);
+            border-radius: 12px;
+            padding: 16px;
+            margin-bottom: 20px;
+            font-size: 13px;
+            color: var(--text-muted);
+            line-height: 1.6;
+        }
+
+        .override-warning strong {
+            color: #ff4757;
+        }
+
+        /* Switch Toggle CSS */
+        .uf-switch-slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: rgba(255, 255, 255, 0.1);
+            border: 1px solid var(--glass-border);
+            transition: .3s;
+            border-radius: 24px;
+        }
+
+        .uf-switch-slider:before {
+            position: absolute;
+            content: "";
+            height: 16px;
+            width: 16px;
+            left: 3px;
+            bottom: 3px;
+            background-color: var(--text-muted);
+            transition: .3s;
+            border-radius: 50%;
+        }
+
+        input:checked+.uf-switch-slider {
+            background-color: #f6b93b;
+            border-color: #f6b93b;
+        }
+
+        input:checked+.uf-switch-slider:before {
+            transform: translateX(20px);
+            background-color: #fff;
+        }
+
+        @media(max-width:1024px) {
+            .admin-sidebar {
+                display: none;
+            }
+
+            .admin-main {
+                margin-left: 0;
+                width: 100%;
+                padding: 20px;
+            }
+
+            .admin-stats {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .reg-grid,
+            .ticket-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .admin-table-header {
+                display: none;
+            }
+        }
+    </style>
+</head>
+
+<body class="">
+    <div id="liquid-ether-container"></div>
+    <canvas id="particle-network-canvas"></canvas>
+
+    <!-- Disciplinary Action & Escalation Modal -->
+    <div class="modal-overlay" id="overrideModal">
+        <div class="modal-glass" style="max-width:550px;text-align:left;">
+            <button class="close-btn" onclick="closeOverrideModal()" aria-label="Close">✕</button>
+
+            <h2 class="modal-title" style="font-size:20px; margin-bottom: 4px;">Incident Report & Action Plan</h2>
+            <p style="font-size:13px; color:var(--text-muted); margin-bottom:24px;">Reviewing violation for Target
+                <strong id="overrideTargetId" style="color:var(--primary-color);"></strong>
+            </p>
+
+            <!-- Section 1: Violation Category -->
+            <div style="margin-bottom: 20px;">
+                <label
+                    style="display:block; font-size:11px; font-weight:700; color:var(--text-muted); margin-bottom:8px; text-transform:uppercase; letter-spacing:0.5px;">Violation
+                    Category</label>
+                <select class="styled-input"
+                    style="width:100%; border-radius:12px; padding:12px; background:rgba(255,255,255,0.03); border:1px solid var(--glass-border); color:var(--text-main); outline:none;">
+                    <option value="inappropriate" style="background:#1a1c23; color:#fff;">Inappropriate Language
+                    </option>
+                    <option value="harassment" style="background:#1a1c23; color:#fff;">Harassment</option>
+                    <option value="dishonesty" style="background:#1a1c23; color:#fff;">Academic Dishonesty</option>
+                    <option value="other" style="background:#1a1c23; color:#fff;">Other Violation</option>
+                </select>
+            </div>
+
+            <!-- Section 2: Disciplinary Actions -->
+            <div style="margin-bottom: 24px;">
+                <label
+                    style="display:block; font-size:11px; font-weight:700; color:var(--text-muted); margin-bottom:12px; text-transform:uppercase; letter-spacing:0.5px;">Apply
+                    Penalties</label>
+                <div
+                    style="display:flex; flex-direction:column; gap:12px; background:rgba(255,255,255,0.02); padding:16px; border-radius:12px; border:1px solid var(--glass-border);">
+                    <label style="display:flex; align-items:center; gap:10px; cursor:pointer;">
+                        <input type="checkbox" style="width:16px; height:16px; accent-color:var(--primary-color);">
+                        <span style="font-size:14px; color:var(--text-main);">Issue Formal Warning</span>
+                    </label>
+                    <label style="display:flex; align-items:center; gap:10px; cursor:pointer;">
+                        <input type="checkbox" style="width:16px; height:16px; accent-color:var(--primary-color);">
+                        <span style="font-size:14px; color:var(--text-main);">Revoke Chat Privileges for 48h</span>
+                    </label>
+                    <label style="display:flex; align-items:center; gap:10px; cursor:pointer;">
+                        <input type="checkbox" style="width:16px; height:16px; accent-color:var(--primary-color);">
+                        <span style="font-size:14px; color:var(--text-main);">Flag Account</span>
+                    </label>
+                </div>
+            </div>
+
+            <!-- Section 3: Escalation Workflow -->
+            <div
+                style="margin-bottom: 24px; padding: 16px; background:rgba(246,185,59,0.06); border:1px solid rgba(246,185,59,0.25); border-radius:12px; display:flex; align-items:center; justify-content:space-between;">
+                <div>
+                    <div style="font-size:14px; font-weight:700; color:var(--text-main);">Escalate to Vice Dean</div>
+                    <div style="font-size:12px; color:var(--text-muted); margin-top:4px;">Requires administrative review
+                        instead of direct penalty</div>
+                </div>
+                <label style="position: relative; display: inline-block; width: 44px; height: 24px; flex-shrink:0;">
+                    <input type="checkbox" id="escalationToggle" style="opacity:0; width:0; height:0;"
+                        onchange="toggleEscalationState(this)">
+                    <span class="uf-switch-slider"></span>
+                </label>
+            </div>
+
+            <!-- Section 4: Override Warning (Checkbox confirmation) -->
+            <div
+                style="margin-bottom: 24px; border:1px solid var(--glass-border); border-radius:12px; padding:16px; background:rgba(255,71,87,0.03);">
+                <label style="display:flex; align-items:flex-start; gap:12px; cursor:pointer;">
+                    <input type="checkbox" id="requireUnmask"
+                        style="margin-top:2px; width:16px; height:16px; accent-color:#ff4757;"
+                        onchange="toggleUnmaskWarning(this)">
+                    <div>
+                        <span style="font-size:14px; font-weight:700; color:#ff4757; display:block;">Require Identity
+                            Unmasking</span>
+                        <span
+                            style="font-size:12px; color:var(--text-muted); margin-top:2px; display:block;">Permanently
+                            reveal the real identity of this anonymous student.</span>
+                    </div>
+                </label>
+                <div id="unmaskWarningBox" class="override-warning"
+                    style="display:none; margin-top:14px; margin-bottom:0;">
+                    <strong>Warning:</strong> This action is reserved for extreme violations only and is logged for
+                    audit purposes.
+                </div>
+            </div>
+
+            <!-- Footer Layout -->
+            <div style="display:flex;gap:12px;margin-top:10px;">
+                <button class="btn-secondary" onclick="closeOverrideModal()"
+                    style="flex:1;border-radius:12px;padding:12px;background:transparent;border:1px solid var(--glass-border);color:var(--text-main);font-weight:600;cursor:pointer;">Cancel</button>
+                <button id="modalSubmitBtn" onclick="executeOverride()"
+                    style="flex:1;padding:12px;border-radius:12px;background:var(--primary-color);color:#fff;border:none;font-weight:700;cursor:pointer;transition:all 0.2s;">Submit
+                    Action</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Identity Revealed Modal -->
+    <div class="modal-overlay" id="identityModal">
+        <div class="modal-glass" style="max-width:400px;">
+            <button class="close-btn"
+                onclick="document.getElementById('identityModal').classList.remove('active')" aria-label="Close">✕</button>
+            <h2 class="modal-title" style="font-size:20px;">Identity Revealed</h2>
+            <div id="identityResult"
+                style="background:rgba(255,71,87,.08);border:1px solid rgba(255,71,87,.2);border-radius:12px;padding:20px;text-align:left;margin-bottom:20px;">
+            </div>
+            <p style="font-size:12px;color:var(--text-muted);">This override has been logged. Handle the case through
+                official channels.</p>
+        </div>
+    </div>
+
+    <div class="admin-layout">
+        <!-- Sidebar — Student Affairs only, NO cross-portal links -->
+        <aside class="admin-sidebar">
+            <div class="admin-sidebar-header">
+                <div class="admin-logo"><span class="uni">uni</span><span style="color:var(--text-main);">flow</span>
+                </div>
+                <div style="font-size:12px;color:var(--text-muted);margin-top:2px;">Administration Panel</div>
+                <div class="admin-role-badge">
+                    <span style="width:7px;height:7px;border-radius:50%;background:var(--primary-color);"></span>
+                    Student Affairs
+                </div>
+            </div>
+            <nav class="admin-nav">
+                <div class="admin-nav-section">Operations</div>
+                <button class="admin-nav-item active" onclick="showTab('registrations', this)">
+                    <svg viewBox="0 0 24 24">
+                        <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+                        <circle cx="9" cy="7" r="4" />
+                        <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+                        <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+                    </svg>
+                    Registrations
+                </button>
+                <a href="admin-inbox.html" class="admin-nav-item"
+                    style="text-decoration:none; color:inherit; display:flex;">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                        <polyline points="14 2 14 8 20 8" />
+                    </svg>
+                    Admin Inbox (Ticketing)
+                </a>
+                <button class="admin-nav-item" onclick="showTab('reports', this)" id="navReportsBtn">
+                    <svg viewBox="0 0 24 24">
+                        <circle cx="12" cy="12" r="10" />
+                        <line x1="12" y1="8" x2="12" y2="12" />
+                        <line x1="12" y1="16" x2="12.01" y2="16" />
+                    </svg>
+                    Moderation Reports
+                    <span class="sa-nav-count" id="navReportsBadge"></span>
+                </button>
+            </nav>
+            <div style="padding:16px 24px;border-top:1px solid var(--glass-border);">
+                <div style="display:flex;align-items:center;gap:10px;">
+                    <div
+                        style="width:36px;height:36px;border-radius:50%;overflow:hidden;border:2px solid rgba(46,204,113,.4);">
+                        <img src="https://api.dicebear.com/7.x/avataaars/svg?seed=AdminLayla&backgroundColor=d1e8ff"
+                            style="width:100%;height:100%;object-fit:cover;">
+                    </div>
+                    <div>
+                        <div style="font-size:13px;font-weight:700;color:var(--text-main);">Ms. Layla Hassan</div>
+                        <div style="font-size:11px;color:var(--text-muted);">Student Affairs</div>
+                    </div>
+                    <button id="themeToggle" class="theme-toggle-btn" title="Theme"
+                        style="margin-left:auto;width:36px!important;height:36px!important;" aria-label="Toggle Theme">
+                        <svg class="sun-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <circle cx="12" cy="12" r="5" />
+                        </svg>
+                        <svg class="moon-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+                        </svg>
+                    </button>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main -->
+        <main class="admin-main">
+            <div class="admin-topbar">
+                <div class="admin-topbar-left">
+                    <div class="admin-page-title">Student Affairs Dashboard</div>
+                    <div class="admin-page-sub">Operations &amp; Verification Center</div>
+                </div>
+                <div class="admin-topbar-actions">
+                    <div style="font-size:13px;color:var(--text-muted);" id="currentDateTime"></div>
+                    <span class="live-status-chip"><span class="live-dot"></span>Live</span>
+                </div>
+            </div>
+
+            <!-- Stats -->
+            <div class="admin-stats blur-reveal">
+                <div class="admin-stat-card amber">
+                    <div class="admin-stat-num amber" id="sPending">—</div>
+                    <div class="admin-stat-label">Pending Registrations</div>
+                </div>
+                <div class="admin-stat-card blue">
+                    <div class="admin-stat-num blue" id="sMyTkts">—</div>
+                    <div class="admin-stat-label">My Open Tickets</div>
+                </div>
+                <div class="admin-stat-card red">
+                    <div class="admin-stat-num red" id="sReports">—</div>
+                    <div class="admin-stat-label">Pending Reports</div>
+                </div>
+                <div class="admin-stat-card green">
+                    <div class="admin-stat-num green" id="sResolved">—</div>
+                    <div class="admin-stat-label">Resolved Tickets</div>
+                </div>
+            </div>
+
+            <!-- Tab: Registrations -->
+            <div id="tab-registrations">
+                <div class="admin-section-title">Pending Registrations <span class="badge" id="regCountBadge">0</span>
+                </div>
+                <div class="admin-table">
+                    <div class="admin-table-header reg-grid">
+                        <div></div>
+                        <div>Student</div>
+                        <div>Email</div>
+                        <div>Program</div>
+                        <div>Submitted</div>
+                        <div>Actions</div>
+                    </div>
+                    <div id="regRows"></div>
+                </div>
+            </div>
+
+            <!-- Tab: Tickets (role-filtered via getTasksByRole) -->
+            <div id="tab-tickets" style="display:none;">
+                <div class="admin-section-title">Support Tickets — Assigned to Me <span class="badge"
+                        id="tktsCountBadge">0</span></div>
+                <div
+                    style="padding:12px 16px;background:rgba(246,185,59,.07);border:1px solid rgba(246,185,59,.2);border-radius:12px;font-size:13px;color:var(--text-muted);margin-bottom:20px;">
+                    You can <strong style="color:#f6b93b;">Resolve</strong> tickets here or <strong
+                        style="color:#9BC7F3;">Escalate to Vice Dean</strong> for academic matters.
+                </div>
+                <div class="admin-table">
+                    <div class="admin-table-header ticket-grid">
+                        <div>ID</div>
+                        <div>Subject</div>
+                        <div>Category</div>
+                        <div>Priority</div>
+                        <div>Status</div>
+                        <div>Actions</div>
+                    </div>
+                    <div id="tktRows"></div>
+                </div>
+            </div>
+
+            <!-- Tab: Reports -->
+            <div id="tab-reports" style="display:none;">
+                <div class="admin-section-title">Moderation Reports</div>
+                <div id="reportsContainer" style="display:flex;flex-direction:column;gap:14px;"></div>
+            </div>
+        </main>
+    </div>
+
+    <div id="toast-container"></div>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" defer></script>
+    <script src="script.js" defer></script>
+    <script src="enhancements.js" defer></script>
+    <script>
+        // Clear stale data to ensure new RBAC seed runs
+        if (!localStorage.getItem('uf_db_v3')) {
+            localStorage.removeItem('uf_tickets');
+            localStorage.setItem('uf_db_v3', '1');
+        }
+
+        const CAT_LABELS = { tuition: '💰 Tuition', schedules: '📅 Schedules', documents: '📋 Documents', technical: '⚙️ Technical', other: '📌 Other' };
+        const MY_ROLE = 'student_affairs';
+        let activeTab = 'registrations', overrideTarget = null;
+
+        document.addEventListener('DOMContentLoaded', () => {
+            updateDateTime(); setInterval(updateDateTime, 30000);
+            updateStats();
+            renderRegistrations();
+        });
+
+        function updateDateTime() {
+            const el = document.getElementById('currentDateTime');
+            if (el) el.textContent = new Date().toLocaleString('en-EG', { weekday: 'short', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+        }
+
+        function updateStats() {
+            const myTkts = DB.getTasksByRole(MY_ROLE);
+            const stats = DB.getPlatformStats();
+            document.getElementById('sPending').textContent = DB.getPendingRegistrations().length;
+            document.getElementById('sMyTkts').textContent = myTkts.length;
+            document.getElementById('sReports').textContent = stats.pendingReports;
+            document.getElementById('sResolved').textContent = stats.resolvedTickets;
+            const nb = document.getElementById('navTktBadge');
+            if (nb) nb.textContent = myTkts.length || '';
+        }
+
+        function showTab(tab, btn) {
+            ['registrations', 'tickets', 'reports'].forEach(t => {
+                const el = document.getElementById('tab-' + t);
+                if (el) el.style.display = t === tab ? '' : 'none';
+            });
+            document.querySelectorAll('.admin-nav-item').forEach(b => b.classList.remove('active'));
+            if (btn) btn.classList.add('active');
+            activeTab = tab;
+            if (tab === 'registrations') renderRegistrations();
+            if (tab === 'tickets') renderTicketsAdmin();
+            if (tab === 'reports') renderReports();
+        }
+
+        function renderRegistrations() {
+            const regs = DB.getAllRegistrations();
+            const container = document.getElementById('regRows');
+            const badge = document.getElementById('regCountBadge');
+            if (badge) badge.textContent = regs.filter(r => r.status === 'pending').length;
+            container.innerHTML = '';
+            regs.forEach(r => {
+                const row = document.createElement('div');
+                row.className = 'admin-table-row reg-grid';
+                row.id = 'reg-' + r.id;
+                const imgUrl = `https://api.dicebear.com/7.x/avataaars/svg?seed=${r.avatarSeed}&backgroundColor=d1e8ff`;
+                const actionBtns = r.status === 'pending'
+                    ? `<div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <button class="admin-mini-btn btn-approve" onclick="approveReg('${r.id}')">✓ Approve</button>
+                <button class="admin-mini-btn btn-reject" onclick="rejectReg('${r.id}')">✕ Reject</button>
+               </div>`
+                    : `<span class="status-badge badge-${r.status}">${r.status}</span>`;
+                row.innerHTML = `
+            <div><div class="cell-avatar"><img src="${imgUrl}" alt=""></div></div>
+            <div class="cell-name"><div><div class="cell-name-text">${escHtml(r.name)}</div><div class="cell-sub">ID: ${r.studentId}</div></div></div>
+            <div class="cell-text" style="font-size:12px;">${escHtml(r.email)}</div>
+            <div><div class="cell-name-text">${r.program}</div><div class="cell-sub">${r.year}</div></div>
+            <div class="cell-text">${r.submittedAt}</div>
+            <div>${actionBtns}</div>
+        `;
+                container.appendChild(row);
+            });
+        }
+
+        function approveReg(id) {
+            DB.approveRegistration(id);
+            renderRegistrations(); updateStats();
+            if (window.ufToast) window.ufToast('Registration approved.', 'success', 2500);
+        }
+        function rejectReg(id) {
+            DB.rejectRegistration(id, 'Does not meet requirements');
+            renderRegistrations(); updateStats();
+            if (window.ufToast) window.ufToast('Registration rejected.', 'error', 2500);
+        }
+
+        function renderTicketsAdmin() {
+            // RBAC: only fetch tickets assigned to this role
+            const tkts = DB.getTasksByRole(MY_ROLE);
+            const badge = document.getElementById('tktsCountBadge');
+            if (badge) badge.textContent = tkts.length;
+            const container = document.getElementById('tktRows');
+            container.innerHTML = '';
+            if (tkts.length === 0) {
+                container.innerHTML = '<div style="text-align:center;padding:40px;color:var(--text-muted);">No tickets assigned to your role. Great work!</div>';
+                return;
+            }
+            tkts.forEach(t => {
+                const row = document.createElement('div');
+                row.className = 'admin-table-row ticket-grid';
+                row.id = 'tkt-' + t.id;
+                const priColor = t.priority === 'high' ? '#ff4757' : t.priority === 'medium' ? '#f6b93b' : '#2ecc71';
+                // Student Affairs can: Resolve OR Escalate to Vice Dean
+                row.innerHTML = `
+            <div class="cell-text" style="font-family:monospace;font-size:12px;">${t.id}</div>
+            <div><div class="cell-name-text" style="font-size:13px;">${escHtml(t.subject)}</div><div class="cell-sub">${t.studentId}</div></div>
+            <div><span style="font-size:12px;color:var(--text-muted);">${CAT_LABELS[t.category] || t.category}</span></div>
+            <div><span style="font-size:12px;font-weight:700;color:${priColor};">${t.priority.toUpperCase()}</span></div>
+            <div><span class="status-badge badge-${t.status}">${t.status}</span></div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <button class="admin-mini-btn btn-approve" onclick="resolveTaskSA('${t.id}')">✓ Resolve</button>
+                <button class="admin-mini-btn btn-escalate" onclick="escalateToViceDean('${t.id}')">↑ Escalate</button>
+            </div>
+        `;
+                container.appendChild(row);
+            });
+        }
+
+        function resolveTaskSA(id) {
+            DB.resolveTicket(id);
+            document.getElementById('tkt-' + id)?.remove();
+            updateStats();
+            if (window.ufToast) window.ufToast('Ticket resolved.', 'success', 2500);
+        }
+
+        function escalateToViceDean(id) {
+            DB.escalateTask(id, 'vice_dean');
+            document.getElementById('tkt-' + id)?.remove();
+            updateStats();
+            if (window.ufToast) window.ufToast('Ticket escalated to Vice Dean.', 'success', 3000);
+        }
+
+        function renderReports() {
+            const reports = DB.getAllReports();
+            const container = document.getElementById('reportsContainer');
+            container.innerHTML = '';
+            const reasonLabels = { inappropriate_language: 'Inappropriate Language', harassment: 'Harassment', academic_dishonesty: 'Academic Dishonesty', spam: 'Spam', other: 'Other' };
+            reports.forEach(r => {
+                const card = document.createElement('div');
+                card.className = 'stat-card';
+                // Add red glowing border for high priority visual state
+                card.style.cssText = 'padding:20px 24px;display:flex;justify-content:space-between;align-items:center;gap:20px;flex-wrap:wrap;border-radius:16px; border: 1px solid rgba(255, 71, 87, 0.4); box-shadow: 0 0 15px rgba(255, 71, 87, 0.15);';
+                const statusColor = r.status === 'pending' ? '#f6b93b' : r.status === 'actioned' ? '#ff4757' : '#2ecc71';
+                const actionBtns = r.status === 'pending'
+                    ? `<div style="display:flex;gap:8px;">
+                <button class="admin-mini-btn btn-approve" onclick="dismissReport('${r.id}')">Dismiss</button>
+                <button class="admin-mini-btn btn-override" onclick="openOverrideModal('${r.studentAnonId}')">🕵️ Unmask</button>
+                <button class="admin-mini-btn btn-reject" onclick="warnReport('${r.id}')">Warn User</button>
+               </div>`
+                    : `<span class="status-badge" style="background:rgba(255,71,87,.1);color:#ff4757;border:1px solid rgba(255,71,87,.3);">${r.action || r.status}</span>`;
+                card.innerHTML = `
+            <div style="flex:1;min-width:0;">
+                <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
+                    <span style="font-size:10px;font-weight:700;padding:3px 10px;border-radius:20px;background:rgba(255,71,87,.1);color:#ff4757;border:1px solid rgba(255,71,87,.25);">${reasonLabels[r.reason] || r.reason}</span>
+                    <span style="font-size:10px;font-weight:800;padding:3px 8px;border-radius:12px;background:#ff4757;color:#fff;letter-spacing:1px;box-shadow:0 0 8px rgba(255,71,87,0.4);">🚨 HIGH PRIORITY</span>
+                    <span style="font-size:10px;color:${statusColor};font-weight:700;text-transform:uppercase;margin-left:auto;">${r.status}</span>
+                </div>
+                <div style="font-size:13px;color:var(--text-muted);margin-bottom:4px;">${r.details}</div>
+                <div style="font-size:11px;color:var(--text-muted);">Target: <code style="color:var(--primary-color);">${r.studentAnonId}</code> • Msg ID: <code style="color:#ff5566;">${r.targetId}</code> • ${r.createdAt}</div>
+            </div>
+            ${actionBtns}
+            `;
+                container.appendChild(card);
+            });
+        }
+
+        function dismissReport(id) { DB.actionReport(id, 'dismissed'); renderReports(); updateStats(); if (window.ufToast) window.ufToast('Report dismissed.', 'success', 2000); }
+        function warnReport(id) { DB.actionReport(id, 'warned'); renderReports(); updateStats(); if (window.ufToast) window.ufToast('Warning issued.', 'success', 2000); }
+
+        function openOverrideModal(anonId) {
+            overrideTarget = anonId;
+            document.getElementById('overrideTargetId').textContent = anonId;
+            document.getElementById('overrideModal').classList.add('active');
+        }
+        function closeOverrideModal() {
+            document.getElementById('overrideModal').classList.remove('active');
+            overrideTarget = null;
+            const escTg = document.getElementById('escalationToggle');
+            if (escTg) { escTg.checked = false; toggleEscalationState(escTg); }
+            const unmTg = document.getElementById('requireUnmask');
+            if (unmTg) { unmTg.checked = false; toggleUnmaskWarning(unmTg); }
+        }
+        window.closeOverrideModal = closeOverrideModal;
+
+        function toggleEscalationState(checkbox) {
+            const btn = document.getElementById('modalSubmitBtn');
+            if (!btn) return;
+            if (checkbox.checked) {
+                btn.textContent = 'Forward Case to Vice Dean';
+                btn.style.background = '#f6b93b';
+                btn.style.color = '#000';
+            } else {
+                btn.textContent = 'Submit Action';
+                btn.style.background = 'var(--primary-color)';
+                btn.style.color = '#fff';
+            }
+        }
+        window.toggleEscalationState = toggleEscalationState;
+
+        function toggleUnmaskWarning(checkbox) {
+            const warningBox = document.getElementById('unmaskWarningBox');
+            if (warningBox) {
+                warningBox.style.display = checkbox.checked ? 'block' : 'none';
+            }
+        }
+        window.toggleUnmaskWarning = toggleUnmaskWarning;
+
+        function executeOverride() {
+            if (!overrideTarget) return;
+            const isEscalating = document.getElementById('escalationToggle').checked;
+            const isUnmasking = document.getElementById('requireUnmask').checked;
+
+            if (isEscalating) {
+                closeOverrideModal();
+                if (window.ufToast) window.ufToast('Case forwarded to Vice Dean.', 'success', 3000);
+                return;
+            }
+
+            if (isUnmasking) {
+                const identity = DB.unmaskStudent(overrideTarget);
+                closeOverrideModal();
+                document.getElementById('identityResult').innerHTML = `
+            <div style="font-size:12px;font-weight:700;color:#ff4757;text-transform:uppercase;letter-spacing:1px;margin-bottom:12px;">Revealed Identity</div>
+            <div style="display:flex;flex-direction:column;gap:8px;">
+                <div style="display:flex;justify-content:space-between;"><span style="color:var(--text-muted);font-size:13px;">Full Name</span><span style="font-weight:700;font-size:13px;">${identity.name}</span></div>
+                <div style="display:flex;justify-content:space-between;"><span style="color:var(--text-muted);font-size:13px;">Email</span><span style="font-weight:700;font-size:13px;">${identity.email}</span></div>
+                <div style="display:flex;justify-content:space-between;"><span style="color:var(--text-muted);font-size:13px;">Anon ID</span><span style="font-weight:700;font-size:13px;color:var(--primary-color);">${identity.id}</span></div>
+            </div>
+        `;
+                document.getElementById('identityModal').classList.add('active');
+                if (window.ufToast) window.ufToast('Identity revealed. Action logged.', 'error', 4000);
+            } else {
+                closeOverrideModal();
+                if (window.ufToast) window.ufToast('Disciplinary action submitted.', 'success', 2500);
+            }
+        }
+        window.executeOverride = executeOverride;
+        function escHtml(t) { const d = document.createElement('div'); d.appendChild(document.createTextNode(t)); return d.innerHTML; }
+    </script>
+</body>
+
+</html>

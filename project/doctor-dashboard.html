@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="uniflow Doctor Dashboard – Manage and respond to anonymous student inquiries." />
+    <title>Doctor Dashboard - uniflow</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css" />
+    <script src="db.js"></script>
+    <script>
+        // Apply theme before paint to avoid flash
+        let _t = localStorage.getItem('theme') || 'light';
+        document.documentElement.setAttribute('data-theme', _t);
+    </script>
+
+</head>
+
+<body>
+
+    <div id="liquid-ether-container"></div>
+    <canvas id="particle-network-canvas"></canvas>
+
+    <!-- ── Header ─────────────────────────────────────────────────── -->
+    <header class="top-header">
+        <div class="logo"><span class="uni">uni</span><span class="flow">flow</span></div>
+
+        <nav class="nav-wrapper">
+            <div class="sliding-indicator"></div>
+            <a href="doctor-dashboard.html" class="nav-item active">Home</a>
+            <a href="#feed" class="nav-item">Discussions</a>
+            <a href="#contact" class="nav-item">Contact</a>
+        </nav>
+
+        <div class="header-actions">
+            <div class="notification-wrapper">
+                <button class="notification-btn" title="Notifications" id="notificationBtn">
+                    <svg viewBox="0 0 448 512" class="bell">
+                        <path
+                            d="M224 0c-17.7 0-32 14.3-32 32V49.9C119.5 61.4 64 124.2 64 200v33.4c0 45.4-15.5 89.5-43.8 124.9L5.3 377c-5.8 7.2-6.9 17.1-2.9 25.4S14.8 416 24 416H424c9.2 0 17.6-5.3 21.6-13.6s2.9-18.2-2.9-25.4l-14.9-18.6C399.5 322.9 384 278.8 384 233.4V200c0-75.8-55.5-138.6-128-150.1V32c0-17.7-14.3-32-32-32zm0 96h8c57.4 0 104 46.6 104 104v33.4c0 47.9 13.9 94.6 39.7 134.6H72.3C98.1 328 112 281.3 112 233.4V200c0-57.4 46.6-104 104-104h8zm64 352H224 160c0 17 6.7 33.3 18.7 45.3s28.3 18.7 45.3 18.7s33.3-6.7 45.3-18.7s18.7-28.3 18.7-45.3z">
+                        </path>
+                    </svg>
+                    <span class="noti-badge">2</span>
+                </button>
+                <div class="notification-dropdown" id="notiDropdown">
+                    <div class="noti-header">
+                        <h3>Notifications</h3>
+                        <button class="mark-all-read" onclick="markAllAsRead()">Mark all as read</button>
+                    </div>
+                    <div class="noti-body" id="notiList">
+                        <div class="noti-item unread" onclick="openChatFromNotification('CHAT_123', this)">
+                            <div class="noti-avatar">
+                                <img src="https://api.dicebear.com/7.x/avataaars/svg?seed=student1&backgroundColor=eeeeee"
+                                    alt="Student">
+                            </div>
+                            <div class="noti-content">
+                                <p>Student <span class="chat-link">#UNI-A7X9Q</span> replied to your message.</p>
+                                <span class="noti-time">2 mins ago</span>
+                            </div>
+                        </div>
+                        <div class="noti-item" onclick="openChatFromNotification('CHAT_456', this)">
+                            <div class="noti-avatar">
+                                <div class="noti-icon welcome">📫</div>
+                            </div>
+                            <div class="noti-content">
+                                <p>New inquiry received from <span class="chat-link">#UNI-B5Z2M</span>.</p>
+                                <span class="noti-time">1 hour ago</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <button id="themeToggle" class="theme-toggle-btn" title="Toggle Theme" aria-label="Toggle Theme">
+                <svg class="sun-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="5"></circle>
+                    <line x1="12" y1="1" x2="12" y2="3"></line>
+                    <line x1="12" y1="21" x2="12" y2="23"></line>
+                    <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+                    <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+                    <line x1="1" y1="12" x2="3" y2="12"></line>
+                    <line x1="21" y1="12" x2="23" y2="12"></line>
+                    <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+                    <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+                </svg>
+                <svg class="moon-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+                </svg>
+            </button>
+            <div class="profile-avatar-btn" id="docAvatarBtn" onclick="window.location.href='my-profile.html'"
+                title="My Profile">
+                <img id="docHeaderAvatar"
+                    src="https://api.dicebear.com/7.x/avataaars/svg?seed=DrDefault&backgroundColor=d1e8ff"
+                    alt="Doctor Profile">
+            </div>
+        </div>
+    </header>
+
+    <!-- ── Main content ───────────────────────────────────────────── -->
+    <main class="main-content">
+
+        <!-- Welcome -->
+        <section class="doctor-welcome">
+            <!-- SVG Definitions for gradients -->
+            <svg style="width:0;height:0;position:absolute;" aria-hidden="true" focusable="false">
+                <linearGradient id="verifiedGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stop-color="#2ecc71" />
+                    <stop offset="100%" stop-color="#1abc9c" />
+                </linearGradient>
+            </svg>
+
+            <h1 class="blur-reveal">
+                Welcome back, Dr. <span id="docDisplayName">Doctor</span>
+
+            </h1>
+            <p class="blur-reveal" style="transition-delay:.15s">Here's your live inquiry feed. Review, respond, and
+                resolve your students' anonymous questions.</p>
+
+            <!-- Stats -->
+            <div class="stats-grid">
+                <div class="stat-card blur-reveal" style="transition-delay:.2s">
+                    <div class="stat-number" id="statPending">3</div>
+                    <div class="stat-label">Pending</div>
+                </div>
+                <div class="stat-card blur-reveal" style="transition-delay:.3s">
+                    <div class="stat-number" id="statActive">5</div>
+                    <div class="stat-label">Active Chats</div>
+                </div>
+                <div class="stat-card blur-reveal" style="transition-delay:.4s">
+                    <div class="stat-number" id="statResolved">24</div>
+                    <div class="stat-label">Resolved</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Inquiries Feed -->
+        <section class="feed-section" id="feed">
+            <h2 class="blur-reveal">Student <span>Discussions</span></h2>
+
+            <div class="feed-tabs blur-reveal" style="transition-delay:.1s">
+                <button class="feed-tab active" onclick="switchTab('new')">New Inquiries</button>
+                <button class="feed-tab" onclick="switchTab('pending')">Pending Confirmation</button>
+                <button class="feed-tab" onclick="switchTab('history')">History</button>
+            </div>
+
+
+
+            </div>
+            <div class="inquiries-feed" id="inquiriesFeed">
+                <!-- Cards injected by JS -->
+            </div>
+        </section>
+
+        <!-- Footer -->
+        <footer id="contact" class="spacious-glass-footer">
+            <div class="footer-main-content">
+
+                <div class="footer-brand-area">
+                    <h2 class="footer-logo-large">
+                        <span class="logo-uni">uni</span><span class="logo-flow">flow</span>
+                    </h2>
+                    <p class="footer-slogan">Secure academic communication.</p>
+                </div>
+
+                <div class="footer-links-area">
+                    <a href="support.html" class="spacious-link">Support</a>
+                    <a href="privacy.html" class="spacious-link">Privacy</a>
+                    <a href="terms.html" class="spacious-link">Terms</a>
+                </div>
+
+            </div>
+
+            <div class="footer-bottom-bar">
+                <p>&copy; 2026 The 7 Builders. All rights reserved.</p>
+            </div>
+        </footer>
+
+    </main>
+
+    <button id="scrollTopBtn" class="scroll-top-btn" title="Scroll to Top" aria-label="Scroll to Top">
+        <svg viewBox="0 0 24 24">
+            <path d="M12 19V5M5 12l7-7 7 7" />
+        </svg>
+    </button>
+
+    <nav class="mobile-bottom-nav" aria-label="Mobile Navigation">
+        <a href="doctor-dashboard.html" class="mb-nav-item active" aria-label="Home">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1v-9.5z" />
+            </svg>
+            <span>Home</span>
+        </a>
+        <a href="#feed" class="mb-nav-item" aria-label="Discussions">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M4 5h16a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H9l-5 4v-4H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z" />
+            </svg>
+            <span>Discuss</span>
+        </a>
+        <a href="#contact" class="mb-nav-item" aria-label="Contact">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M2 5h20v14H2zm2 2v.5l8 5 8-5V7l-8 5z" />
+            </svg>
+            <span>Contact</span>
+        </a>
+        <a href="my-profile.html" class="mb-nav-item" aria-label="Profile">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 12a5 5 0 1 0-5-5 5 5 0 0 0 5 5zm0 2c-4.42 0-8 2.24-8 5v1h16v-1c0-2.76-3.58-5-8-5z" />
+            </svg>
+            <span>Profile</span>
+        </a>
+        <a href="support.html" class="mb-nav-item" aria-label="Support">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path
+                    d="M12 2a8 8 0 0 1 8 8v3a3 3 0 0 1-3 3h-1a4 4 0 0 1-8 0H7a3 3 0 0 1-3-3v-3a8 8 0 0 1 8-8zM10 19a2 2 0 0 0 4 0h-4z" />
+            </svg>
+            <span>Support</span>
+        </a>
+    </nav>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" defer></script>
+    <script src="https://cdn.jsdelivr.net/gh/studio-freight/lenis@1.0.19/bundled/lenis.min.js" defer></script>
+    <script src="script.js" defer></script>
+    <script src="enhancements.js" defer></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // Pulsing badge on pending stat
+            const pendingStat = document.getElementById('statPending');
+            if (pendingStat) pendingStat.classList.add('pulsing-badge');
+
+            // Live chip next to logo
+            const logo = document.querySelector('.top-header .logo');
+            if (logo) {
+                const chip = document.createElement('span');
+                chip.className = 'live-status-chip';
+                chip.style.cssText = 'margin-left:10px; vertical-align:middle;';
+                chip.innerHTML = '<span class="live-dot"></span>Live';
+                logo.after(chip);
+            }
+
+            // Welcome toast
+            setTimeout(() => {
+                if (window.ufToast) {
+                    const name = (localStorage.getItem('userName') || 'Doctor').split(' ')[1] || 'Doctor';
+                    window.ufToast(`Welcome back, Dr. ${name}! 👋`, 'success', 3000);
+                }
+            }, 900);
+        });
+    </script>
+    <div id="toast-container"></div>
+</body>
+
+</html>

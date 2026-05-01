@@ -1,0 +1,1472 @@
+
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description"
+        content="Uni-Flow Vice Dean Portal – Academic grievances, petitions, and interaction quality metrics." />
+    <title>Vice Dean Portal – uniflow Admin</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="admin-style.css" />
+    <script src="db.js"></script>
+    <script>let _t = localStorage.getItem('theme') || 'light'; document.documentElement.setAttribute('data-theme', _t);</script>
+    <style>
+
+
+        .admin-layout {
+            display: block;
+            min-height: 100dvh;
+        }
+
+        .admin-sidebar {
+            position: fixed;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            width: 260px;
+            background: rgba(0, 0, 0, .25);
+            backdrop-filter: blur(20px);
+            border-right: 1px solid var(--glass-border);
+            display: flex;
+            flex-direction: column;
+            z-index: 100;
+        }
+
+        [data-theme="light"] .admin-sidebar {
+            background: rgba(255, 255, 255, .5);
+        }
+
+        .admin-sidebar-header {
+            padding: 28px 24px 20px;
+            border-bottom: 1px solid var(--glass-border);
+        }
+
+        .admin-logo {
+            font-size: 22px;
+            font-weight: 800;
+            margin-bottom: 4px;
+        }
+
+        .admin-logo .uni {
+            color: var(--primary-color);
+        }
+
+        .admin-role-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 700;
+            background: rgba(var(--primary-rgb), .15);
+            color: var(--primary-color);
+            border: 1px solid rgba(var(--primary-rgb), .3);
+            letter-spacing: .5px;
+            text-transform: uppercase;
+            margin-top: 8px;
+        }
+
+        .admin-nav {
+            flex: 1;
+            padding: 20px 0;
+            overflow-y: auto;
+        }
+
+        .admin-nav-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 24px;
+            color: var(--text-muted);
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all .2s;
+            border: none;
+            background: none;
+            width: 100%;
+            text-align: left;
+            text-decoration: none;
+        }
+
+        .admin-nav-item:hover {
+            color: var(--text-main);
+            background: rgba(var(--primary-rgb), .08);
+        }
+
+        .admin-nav-item.active {
+            color: var(--primary-color);
+            background: rgba(var(--primary-rgb), .1);
+            border-right: 3px solid var(--primary-color);
+        }
+
+        .admin-nav-item svg {
+            width: 18px;
+            height: 18px;
+            stroke: currentColor;
+            fill: none;
+            stroke-width: 2;
+            flex-shrink: 0;
+        }
+
+        .admin-nav-section {
+            padding: 8px 24px 4px;
+            font-size: 10px;
+            font-weight: 700;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .admin-main {
+            margin-left: 260px;
+            width: calc(100% - 260px);
+            min-width: 0;
+            padding: 40px 40px 80px;
+            min-height: 100dvh;
+            box-sizing: border-box;
+        }
+
+        /* ── FIXED HEADER ── */
+        .admin-topbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            flex-wrap: wrap;
+            margin-bottom: 40px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid var(--glass-border);
+        }
+
+        .admin-topbar-left {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .admin-page-title {
+            font-size: clamp(18px, 2.5vw, 30px);
+            font-weight: 800;
+            color: var(--text-main);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .admin-page-sub {
+            font-size: 13px;
+            color: var(--text-muted);
+            margin-top: 4px;
+        }
+
+        .admin-topbar-actions {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-shrink: 0;
+        }
+
+        /* ── Stats ── */
+        .admin-stats {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 20px;
+            margin-bottom: 40px;
+        }
+
+        .admin-stat-card {
+            background: var(--glass-bg);
+            backdrop-filter: blur(12px);
+            border: 1px solid var(--glass-border);
+            border-radius: 18px;
+            padding: 22px 24px;
+            transition: transform .25s;
+            border-top: 3px solid transparent;
+        }
+
+        .admin-stat-card:hover {
+            transform: translateY(-3px);
+        }
+
+        .admin-stat-card.amber {
+            border-top-color: #f6b93b;
+        }
+
+        .admin-stat-card.blue {
+            border-top-color: var(--primary-color);
+        }
+
+        .admin-stat-card.red {
+            border-top-color: #ff4757;
+        }
+
+        .admin-stat-card.green {
+            border-top-color: #2ecc71;
+        }
+
+        .admin-stat-num {
+            font-size: 38px;
+            font-weight: 800;
+            line-height: 1;
+            margin-bottom: 6px;
+        }
+
+        .admin-stat-num.amber {
+            color: #f6b93b;
+        }
+
+        .admin-stat-num.blue {
+            background: linear-gradient(135deg, var(--secondary-color), var(--primary-color));
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .admin-stat-num.red {
+            color: #ff4757;
+        }
+
+        .admin-stat-num.green {
+            color: #2ecc71;
+        }
+
+        .admin-stat-label {
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: .5px;
+        }
+
+        /* ── Panels ── */
+        .vd-panel {
+            background: var(--glass-bg);
+            backdrop-filter: blur(12px);
+            border: 1px solid var(--glass-border);
+            border-radius: 20px;
+            overflow: hidden;
+            margin-bottom: 28px;
+        }
+
+        .vd-panel-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 18px 24px;
+            border-bottom: 1px solid var(--glass-border);
+            background: rgba(0, 0, 0, .08);
+        }
+
+        [data-theme="light"] .vd-panel-header {
+            background: rgba(0, 0, 0, .03);
+        }
+
+        .vd-panel-title {
+            font-size: 16px;
+            font-weight: 800;
+            color: var(--text-main);
+        }
+
+        .vd-panel-body {
+            padding: 16px 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            max-height: 480px;
+            overflow-y: auto;
+        }
+
+        /* ── Ticket Cards ── */
+        .task-card {
+            background: rgba(0, 0, 0, .06);
+            border: 1px solid var(--glass-border);
+            border-radius: 14px;
+            padding: 16px;
+            border-left: 3px solid var(--primary-color);
+            transition: transform .2s;
+        }
+
+        [data-theme="light"] .task-card {
+            background: rgba(255, 255, 255, .5);
+        }
+
+        .task-card:hover {
+            transform: translateX(4px);
+        }
+
+        .task-card-subject {
+            font-size: 14px;
+            font-weight: 700;
+            color: var(--text-main);
+            margin-bottom: 6px;
+        }
+
+        .task-card-meta {
+            font-size: 11px;
+            color: var(--text-muted);
+            margin-bottom: 10px;
+        }
+
+        .task-card-actions {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .admin-mini-btn {
+            padding: 6px 14px;
+            border-radius: 10px;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            border: none;
+            transition: all .2s;
+        }
+
+        .btn-resolve {
+            background: rgba(46, 204, 113, .15);
+            color: #2ecc71;
+            border: 1px solid rgba(46, 204, 113, .3);
+        }
+
+        .btn-resolve:hover {
+            background: #2ecc71;
+            color: #fff;
+        }
+
+        .btn-escalate-dean {
+            background: rgba(255, 71, 87, .1);
+            color: #ff4757;
+            border: 1px solid rgba(255, 71, 87, .3);
+        }
+
+        .btn-escalate-dean:hover {
+            background: #ff4757;
+            color: #fff;
+        }
+
+        /* Grievance cards */
+        .grv-card {
+            background: rgba(0, 0, 0, .06);
+            border: 1px solid var(--glass-border);
+            border-radius: 14px;
+            padding: 16px;
+            border-left: 3px solid transparent;
+            transition: transform .2s;
+        }
+
+        [data-theme="light"] .grv-card {
+            background: rgba(255, 255, 255, .5);
+        }
+
+        .grv-card:hover {
+            transform: translateX(4px);
+        }
+
+        .grv-card.status-new {
+            border-left-color: #f6b93b;
+        }
+
+        .grv-card.status-under_review {
+            border-left-color: var(--primary-color);
+        }
+
+        .grv-card.status-escalated {
+            border-left-color: #ff4757;
+        }
+
+        .grv-card.status-resolved {
+            border-left-color: #2ecc71;
+        }
+
+        .grv-status-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 3px 10px;
+            border-radius: 20px;
+            font-size: 10px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: .5px;
+            flex-shrink: 0;
+        }
+
+        .chip-new {
+            background: rgba(246, 185, 59, .15);
+            color: #f6b93b;
+            border: 1px solid rgba(246, 185, 59, .3);
+        }
+
+        .chip-under_review {
+            background: rgba(var(--primary-rgb), .15);
+            color: var(--primary-color);
+            border: 1px solid rgba(var(--primary-rgb), .3);
+        }
+
+        .chip-escalated {
+            background: rgba(255, 71, 87, .15);
+            color: #ff4757;
+            border: 1px solid rgba(255, 71, 87, .3);
+        }
+
+        .chip-resolved {
+            background: rgba(46, 204, 113, .15);
+            color: #2ecc71;
+            border: 1px solid rgba(46, 204, 113, .3);
+        }
+
+        .grv-btn {
+            padding: 5px 14px;
+            border-radius: 10px;
+            font-size: 11px;
+            font-weight: 700;
+            cursor: pointer;
+            border: none;
+            transition: all .2s;
+        }
+
+        .grv-btn-review {
+            background: rgba(var(--primary-rgb), .15);
+            color: var(--primary-color);
+            border: 1px solid rgba(var(--primary-rgb), .3);
+        }
+
+        .grv-btn-review:hover {
+            background: var(--primary-color);
+            color: #fff;
+        }
+
+        .grv-btn-escalate {
+            background: rgba(255, 71, 87, .1);
+            color: #ff4757;
+            border: 1px solid rgba(255, 71, 87, .3);
+        }
+
+        .grv-btn-escalate:hover {
+            background: #ff4757;
+            color: #fff;
+        }
+
+        .grv-btn-resolve {
+            background: rgba(46, 204, 113, .1);
+            color: #2ecc71;
+            border: 1px solid rgba(46, 204, 113, .3);
+        }
+
+        .grv-btn-resolve:hover {
+            background: #2ecc71;
+            color: #fff;
+        }
+
+        @media(max-width:1100px) {
+            .admin-sidebar {
+                display: none;
+            }
+
+            .admin-main {
+                margin-left: 0;
+                width: 100%;
+                padding: 20px;
+            }
+
+            .admin-stats {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        /* ── Embedded Inbox Shell ─────────────────────────────────── */
+        .portal-inbox-shell {
+            display: grid;
+            grid-template-columns: 320px 1fr;
+            height: calc(100vh - 230px);
+            min-height: 500px;
+            border-radius: 20px;
+            overflow: hidden;
+            background: var(--glass-bg);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid var(--glass-border);
+            box-shadow: 0 8px 40px rgba(0, 0, 0, 0.25);
+        }
+
+        .portal-inbox-shell .ai-convo-pane {
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            background: transparent;
+        }
+
+        .portal-inbox-shell .ai-ticket-list-pane {
+            border-right: 1px solid var(--glass-border);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .portal-inbox-shell .ai-ticket-list {
+            flex: 1;
+            overflow-y: auto;
+        }
+
+        .portal-inbox-shell .ai-message-area {
+            flex: 1;
+            overflow-y: auto;
+            padding: 24px 28px;
+        }
+
+        .portal-inbox-shell #vpActiveConvo {
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            flex: 1;
+        }
+
+        /* ── Clickable Ticket Card Hover Effect ────────────────────── */
+        .clickable-ticket {
+            transition: transform 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
+            cursor: pointer;
+        }
+
+        .clickable-ticket:hover {
+            transform: translateY(-2px) scale(1.01);
+            box-shadow: 0 6px 28px rgba(var(--primary-rgb), 0.18);
+            background: rgba(var(--primary-rgb), 0.05);
+        }
+
+        /* ── Inbox action buttons ──────────────────────────────────── */
+        .ai-action-btn {
+            padding: 7px 14px;
+            border-radius: 10px;
+            border: 1px solid var(--glass-border);
+            background: rgba(var(--primary-rgb), 0.08);
+            color: var(--text-main);
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.15s, transform 0.12s;
+        }
+
+        .ai-action-btn:hover {
+            background: rgba(var(--primary-rgb), 0.18);
+            transform: translateY(-1px);
+        }
+
+        .ai-action-btn.resolve {
+            background: rgba(46, 204, 113, 0.12);
+            color: #2ecc71;
+            border-color: rgba(46, 204, 113, 0.3);
+        }
+
+        .ai-action-btn.resolve:hover {
+            background: rgba(46, 204, 113, 0.25);
+        }
+
+        /* ── Portal Inbox: Force component token mapping (Unified theme) ── */
+        .portal-inbox-shell {
+            --ai-text: var(--text-main);
+            --ai-text-secondary: var(--text-muted);
+            --ai-text-muted: var(--text-muted);
+            --ai-surface: var(--glass-bg);
+            --ai-surface-raised: rgba(255, 255, 255, 0.04);
+            --ai-border: var(--glass-border);
+            --ai-border-strong: rgba(var(--primary-rgb), 0.25);
+            --ai-accent: var(--primary-color);
+            --ai-accent-bg: rgba(var(--primary-rgb), 0.1);
+            --ai-accent-border: rgba(var(--primary-rgb), 0.3);
+            --ai-unread-dot: #60a5fa;
+            --ai-pending-dot: #fbbf24;
+            --ai-resolved-dot: #4ade80;
+        }
+
+        .portal-inbox-shell .ai-ticket-item {
+            display: flex !important;
+            align-items: flex-start !important;
+            gap: 12px !important;
+            padding: 14px 18px !important;
+            margin: 4px 10px !important;
+            border-radius: 14px !important;
+            cursor: pointer !important;
+            border: 1px solid transparent !important;
+            transition: all 0.2s ease !important;
+        }
+
+        .portal-inbox-shell .ai-ticket-item:hover {
+            background: rgba(255, 255, 255, 0.06) !important;
+            border-color: var(--glass-border) !important;
+        }
+
+        .portal-inbox-shell .ai-ticket-item.active {
+            background: rgba(255, 255, 255, 0.08) !important;
+            border-color: rgba(var(--primary-rgb), 0.35) !important;
+        }
+
+        .portal-inbox-shell .ai-ticket-avatar {
+            width: 40px !important;
+            height: 40px !important;
+            border-radius: 50% !important;
+            display: flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            font-size: 15px !important;
+            font-weight: 800 !important;
+            flex-shrink: 0 !important;
+            position: relative !important;
+            border: 2px solid rgba(var(--primary-rgb), 0.4) !important;
+            background: rgba(var(--primary-rgb), 0.1) !important;
+            color: var(--primary-color) !important;
+        }
+
+        .portal-inbox-shell .ai-ticket-avatar.unread {
+            border-color: #60a5fa !important;
+            color: #60a5fa !important;
+            box-shadow: 0 0 10px rgba(96, 165, 250, 0.3) !important;
+        }
+
+        .portal-inbox-shell .ai-ticket-avatar.pending {
+            border-color: #fbbf24 !important;
+            color: #fbbf24 !important;
+        }
+
+        .portal-inbox-shell .ai-ticket-avatar.resolved {
+            border-color: #4ade80 !important;
+            color: #4ade80 !important;
+            opacity: 0.7 !important;
+        }
+
+        .portal-inbox-shell .ai-ticket-body {
+            flex: 1 !important;
+            min-width: 0 !important;
+        }
+
+        .portal-inbox-shell .ai-ticket-sender {
+            font-size: 13px !important;
+            font-weight: 700 !important;
+            color: var(--text-main) !important;
+            margin-bottom: 3px !important;
+            white-space: nowrap !important;
+            overflow: hidden !important;
+            text-overflow: ellipsis !important;
+        }
+
+        .portal-inbox-shell .ai-ticket-preview {
+            font-size: 12px !important;
+            color: var(--text-muted) !important;
+            white-space: nowrap !important;
+            overflow: hidden !important;
+            text-overflow: ellipsis !important;
+        }
+
+        .portal-inbox-shell .ai-ticket-meta {
+            display: flex !important;
+            flex-direction: column !important;
+            align-items: flex-end !important;
+            gap: 5px !important;
+            flex-shrink: 0 !important;
+        }
+
+        .portal-inbox-shell .ai-ticket-time {
+            font-size: 11px !important;
+            color: var(--text-muted) !important;
+            white-space: nowrap !important;
+        }
+
+        .portal-inbox-shell .ai-ticket-tag {
+            font-size: 10px !important;
+            font-weight: 700 !important;
+            padding: 2px 8px !important;
+            border-radius: 20px !important;
+            text-transform: capitalize !important;
+        }
+
+        .portal-inbox-shell .ai-ticket-tag.unread {
+            background: rgba(96, 165, 250, 0.15) !important;
+            color: #60a5fa !important;
+            border: 1px solid rgba(96, 165, 250, 0.3) !important;
+        }
+
+        .portal-inbox-shell .ai-ticket-tag.pending {
+            background: rgba(251, 191, 36, 0.15) !important;
+            color: #fbbf24 !important;
+            border: 1px solid rgba(251, 191, 36, 0.3) !important;
+        }
+
+        .portal-inbox-shell .ai-ticket-tag.resolved {
+            background: rgba(74, 222, 128, 0.12) !important;
+            color: #4ade80 !important;
+            border: 1px solid rgba(74, 222, 128, 0.25) !important;
+        }
+
+        .portal-inbox-shell .ai-convo-header {
+            display: flex !important;
+            align-items: center !important;
+            justify-content: space-between !important;
+            padding: 16px 22px !important;
+            border-bottom: 1px solid var(--glass-border) !important;
+            flex-shrink: 0 !important;
+        }
+
+        .portal-inbox-shell .ai-convo-header-left {
+            display: flex !important;
+            align-items: center !important;
+            gap: 14px !important;
+        }
+
+        .portal-inbox-shell .ai-convo-avatar {
+            width: 44px !important;
+            height: 44px !important;
+            border-radius: 50% !important;
+            display: flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            font-size: 18px !important;
+            font-weight: 900 !important;
+            flex-shrink: 0 !important;
+            border: 2px solid rgba(var(--primary-rgb), 0.4) !important;
+            background: rgba(var(--primary-rgb), 0.12) !important;
+            color: var(--primary-color) !important;
+        }
+
+        .portal-inbox-shell .ai-convo-name {
+            font-size: 15px !important;
+            font-weight: 800 !important;
+            color: var(--text-main) !important;
+        }
+
+        .portal-inbox-shell .ai-convo-sub {
+            font-size: 12px !important;
+            color: var(--text-muted) !important;
+            margin-top: 2px !important;
+        }
+
+        .portal-inbox-shell .ai-msg-row {
+            display: flex !important;
+            flex-direction: column !important;
+            gap: 4px !important;
+            margin-bottom: 18px !important;
+        }
+
+        .portal-inbox-shell .ai-msg-row.from-admin {
+            align-items: flex-end !important;
+        }
+
+        .portal-inbox-shell .ai-msg-row.from-student {
+            align-items: flex-start !important;
+        }
+
+        .portal-inbox-shell .ai-msg-meta {
+            display: flex !important;
+            gap: 8px !important;
+            padding: 0 4px !important;
+        }
+
+        .portal-inbox-shell .ai-msg-sender {
+            font-size: 12px !important;
+            font-weight: 700 !important;
+            color: var(--text-muted) !important;
+        }
+
+        .portal-inbox-shell .ai-msg-time {
+            font-size: 11px !important;
+            color: var(--text-muted) !important;
+            opacity: 0.7 !important;
+        }
+
+        .portal-inbox-shell .ai-msg-bubble {
+            max-width: 72% !important;
+            padding: 12px 16px !important;
+            border-radius: 18px !important;
+            font-size: 14px !important;
+            line-height: 1.55 !important;
+        }
+
+        .portal-inbox-shell .from-admin .ai-msg-bubble {
+            background: linear-gradient(140deg, var(--primary-color), var(--secondary-color)) !important;
+            color: #fff !important;
+            border-radius: 18px 18px 4px 18px !important;
+        }
+
+        .portal-inbox-shell .from-student .ai-msg-bubble {
+            background: rgba(255, 255, 255, 0.07) !important;
+            color: var(--text-main) !important;
+            border: 1px solid rgba(255, 255, 255, 0.1) !important;
+            border-radius: 18px 18px 18px 4px !important;
+        }
+
+        .portal-inbox-shell .ai-date-row {
+            display: flex !important;
+            justify-content: center !important;
+            margin: 12px 0 !important;
+        }
+
+        .portal-inbox-shell .ai-date-chip {
+            font-size: 11px !important;
+            font-weight: 600 !important;
+            color: var(--text-muted) !important;
+            background: rgba(255, 255, 255, 0.06) !important;
+            padding: 4px 14px !important;
+            border-radius: 20px !important;
+            border: 1px solid rgba(255, 255, 255, 0.09) !important;
+        }
+
+        .portal-inbox-shell .ai-list-header {
+            padding: 16px 18px 12px !important;
+            border-bottom: 1px solid var(--glass-border) !important;
+            flex-shrink: 0 !important;
+        }
+
+        .portal-inbox-shell .ai-list-title {
+            font-size: 14px !important;
+            font-weight: 800 !important;
+            color: var(--text-main) !important;
+            margin-bottom: 10px !important;
+            display: flex !important;
+            align-items: center !important;
+            gap: 8px !important;
+        }
+
+        .portal-inbox-shell .ai-unread-badge {
+            display: inline-flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            min-width: 20px !important;
+            height: 20px !important;
+            padding: 0 6px !important;
+            border-radius: 10px !important;
+            background: #f6b93b !important;
+            color: #1a1a2e !important;
+            font-size: 10px !important;
+            font-weight: 800 !important;
+        }
+
+        .portal-inbox-shell .ai-filter-tab {
+            padding: 5px 11px !important;
+            border-radius: 20px !important;
+            font-size: 11px !important;
+            font-weight: 600 !important;
+            cursor: pointer !important;
+            border: 1px solid var(--glass-border) !important;
+            background: transparent !important;
+            color: var(--text-muted) !important;
+            transition: all 0.2s !important;
+        }
+
+        .portal-inbox-shell .ai-filter-tab.active {
+            background: rgba(246, 185, 59, 0.15) !important;
+            color: #f6b93b !important;
+            border-color: rgba(246, 185, 59, 0.35) !important;
+        }
+
+        .portal-inbox-shell .ai-empty-state {
+            flex: 1 !important;
+            display: flex;
+            flex-direction: column !important;
+            align-items: center !important;
+            justify-content: center !important;
+            gap: 14px !important;
+            color: var(--text-muted) !important;
+            padding: 40px !important;
+            text-align: center !important;
+        }
+
+        .portal-inbox-shell .ai-empty-logo {
+            font-size: 36px !important;
+            font-weight: 900 !important;
+            letter-spacing: -2px !important;
+            display: flex !important;
+            align-items: center !important;
+            gap: 4px !important;
+        }
+
+        .portal-inbox-shell .ai-empty-logo .uni {
+            background: linear-gradient(135deg, #f6b93b, #e55039);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .portal-inbox-shell .ai-empty-logo .flow {
+            color: var(--text-main);
+        }
+
+        .portal-inbox-shell .ai-empty-title {
+            font-size: 16px !important;
+            font-weight: 800 !important;
+            color: var(--text-main) !important;
+        }
+
+        .portal-inbox-shell .ai-empty-sub {
+            font-size: 13px !important;
+            line-height: 1.6 !important;
+            max-width: 280px !important;
+        }
+
+        .portal-inbox-shell .ai-reply-area {
+            padding: 16px 22px 20px !important;
+            border-top: 1px solid var(--glass-border) !important;
+            background: transparent !important;
+            flex-shrink: 0 !important;
+        }
+
+        .portal-inbox-shell .ai-reply-label {
+            font-size: 10px !important;
+            font-weight: 700 !important;
+            color: var(--text-muted) !important;
+            text-transform: uppercase !important;
+            letter-spacing: 1px !important;
+            margin-bottom: 10px !important;
+        }
+
+        .portal-inbox-shell .ai-reply-box {
+            display: flex !important;
+            gap: 10px !important;
+            align-items: flex-end !important;
+        }
+
+        .portal-inbox-shell .ai-reply-textarea {
+            flex: 1 !important;
+            min-height: 70px !important;
+            max-height: 150px !important;
+            padding: 12px 16px !important;
+            border-radius: 14px !important;
+            border: 1px solid var(--glass-border) !important;
+            background: rgba(255, 255, 255, 0.05) !important;
+            color: var(--text-main) !important;
+            font-size: 13px !important;
+            font-family: 'Inter', sans-serif !important;
+            resize: vertical !important;
+            outline: none !important;
+        }
+
+        .portal-inbox-shell .ai-reply-textarea:focus {
+            border-color: rgba(246, 185, 59, 0.5) !important;
+        }
+
+        .portal-inbox-shell .ai-send-btn {
+            flex-shrink: 0 !important;
+            padding: 0 18px !important;
+            height: 44px !important;
+            border-radius: 12px !important;
+            border: none !important;
+            background: linear-gradient(135deg, #f6b93b, #e55039) !important;
+            color: #fff !important;
+            font-size: 13px !important;
+            font-weight: 700 !important;
+            cursor: pointer !important;
+            display: flex !important;
+            align-items: center !important;
+            gap: 7px !important;
+            transition: transform 0.15s, box-shadow 0.2s !important;
+            white-space: nowrap !important;
+            box-shadow: 0 4px 14px rgba(246, 185, 59, 0.3) !important;
+        }
+
+        .portal-inbox-shell .ai-send-btn:hover {
+            transform: translateY(-1px) !important;
+            box-shadow: 0 6px 20px rgba(var(--primary-rgb), 0.45) !important;
+        }
+    </style>
+</head>
+
+<body class="">
+    <div id="liquid-ether-container"></div>
+    <canvas id="particle-network-canvas"></canvas>
+
+    <div class="admin-layout">
+        <!-- Sidebar — Vice Dean only, NO cross-portal links -->
+        <aside class="admin-sidebar">
+            <div class="admin-sidebar-header">
+                <div class="admin-logo"><span class="uni">uni</span><span style="color:var(--text-main);">flow</span>
+                </div>
+                <div style="font-size:12px;color:var(--text-muted);margin-top:2px;">Administration Panel</div>
+                <div class="admin-role-badge">
+                    <span style="width:7px;height:7px;border-radius:50%;background:var(--primary-color);"></span>
+                    Vice Dean
+                </div>
+            </div>
+            <nav class="admin-nav">
+                <div class="admin-nav-section">Academic Oversight</div>
+                <button class="admin-nav-item active" onclick="showSection('dashboard', this)">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <rect x="3" y="3" width="7" height="7" rx="1" />
+                        <rect x="14" y="3" width="7" height="7" rx="1" />
+                        <rect x="3" y="14" width="7" height="7" rx="1" />
+                        <rect x="14" y="14" width="7" height="7" rx="1" />
+                    </svg>
+                    Dashboard
+                </button>
+                <button class="admin-nav-item" onclick="showSection('inbox', this)">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M22 2H2v20l4-4h16V2z" />
+                        <line x1="6" y1="8" x2="18" y2="8" />
+                        <line x1="6" y1="12" x2="14" y2="12" />
+                    </svg>
+                    Vice Dean's Inbox <span id="navTktBadge"
+                        style="margin-left:auto;font-size:10px;background:rgba(var(--primary-rgb),.2);color:var(--primary-color);padding:2px 7px;border-radius:10px;"></span>
+                </button>
+                <button class="admin-nav-item" onclick="showSection('grievances', this)">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                        <polyline points="14 2 14 8 20 8" />
+                        <line x1="16" y1="13" x2="8" y2="13" />
+                        <line x1="16" y1="17" x2="8" y2="17" />
+                    </svg>
+                    Academic Grievances
+                </button>
+            </nav>
+            <div style="padding:16px 24px;border-top:1px solid var(--glass-border);">
+                <div style="display:flex;align-items:center;gap:10px;">
+                    <div
+                        style="width:36px;height:36px;border-radius:50%;overflow:hidden;border:2px solid rgba(246,185,59,.4);">
+                        <img src="https://api.dicebear.com/7.x/avataaars/svg?seed=AdminKarim&backgroundColor=d1e8ff"
+                            style="width:100%;height:100%;object-fit:cover;">
+                    </div>
+                    <div>
+                        <div style="font-size:13px;font-weight:700;color:var(--text-main);">Dr. Karim Mostafa</div>
+                        <div style="font-size:11px;color:var(--text-muted);">Vice Dean</div>
+                    </div>
+                    <button id="themeToggle" class="theme-toggle-btn" title="Theme"
+                        style="margin-left:auto;width:36px!important;height:36px!important;">
+                        <svg class="sun-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <circle cx="12" cy="12" r="5" />
+                        </svg>
+                        <svg class="moon-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+                        </svg>
+                    </button>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main -->
+        <main class="admin-main">
+            <div class="admin-topbar">
+                <div class="admin-topbar-left">
+                    <div class="admin-page-title">Vice Dean Portal</div>
+                    <div class="admin-page-sub">Academic Oversight &amp; Escalation Review</div>
+                </div>
+                <div class="admin-topbar-actions">
+                    <div style="font-size:13px;color:var(--text-muted);" id="vdDateTime"></div>
+                    <span class="live-status-chip"><span class="live-dot"></span>Live</span>
+                </div>
+            </div>
+
+            <!-- Stats -->
+            <div class="admin-stats blur-reveal">
+                <div class="admin-stat-card amber">
+                    <div class="admin-stat-num amber" id="vdMyTkts">—</div>
+                    <div class="admin-stat-label">My Open Tickets</div>
+                </div>
+                <div class="admin-stat-card blue">
+                    <div class="admin-stat-num blue" id="vdGrvNew">—</div>
+                    <div class="admin-stat-label">New Grievances</div>
+                </div>
+                <div class="admin-stat-card red">
+                    <div class="admin-stat-num red" id="vdEscalated">—</div>
+                    <div class="admin-stat-label">Escalated to Dean</div>
+                </div>
+                <div class="admin-stat-card green">
+                    <div class="admin-stat-num green" id="vdResolved">—</div>
+                    <div class="admin-stat-label">Resolved</div>
+                </div>
+            </div>
+
+            <!-- Tickets section -->
+            <div id="section-tickets" class="section-dashboard-wrap">
+                <div class="vd-panel">
+                    <div class="vd-panel-header">
+                        <div class="vd-panel-title">Tickets Escalated from Student Affairs</div>
+                        <span id="tktCountBadge" style="font-size:12px;color:#f6b93b;font-weight:700;"></span>
+                    </div>
+                    <div class="vd-panel-body" id="vdTktList"></div>
+                </div>
+                <div
+                    style="padding:12px 16px;background:rgba(255,71,87,.06);border:1px solid rgba(255,71,87,.15);border-radius:12px;font-size:13px;color:var(--text-muted);">
+                    You can <strong style="color:#2ecc71;">Resolve</strong> tickets here or <strong
+                        style="color:#ff4757;">Escalate to Dean</strong> for institutional decisions.
+                </div>
+            </div>
+
+            <!-- Grievances section -->
+            <div id="section-grievances" style="display:none;">
+                <div class="vd-panel">
+                    <div class="vd-panel-header">
+                        <div class="vd-panel-title">Academic Grievances</div>
+                        <div style="display:flex;gap:8px;">
+                            <button class="feed-tab active vd-filter" data-filter="all"
+                                onclick="filterGrievances(this)">All</button>
+                            <button class="feed-tab vd-filter" data-filter="new"
+                                onclick="filterGrievances(this)">New</button>
+                            <button class="feed-tab vd-filter" data-filter="under_review"
+                                onclick="filterGrievances(this)">Review</button>
+                        </div>
+                    </div>
+                    <div class="vd-panel-body" id="grievancesList"></div>
+                </div>
+            </div>
+
+            <!-- ── SECTION: INBOX (Embedded Split-Pane) ── -->
+            <div id="section-inbox" style="display:none;">
+                <div class="portal-inbox-shell">
+                    <aside class="ai-ticket-list-pane">
+                        <div class="ai-list-header">
+                            <div class="ai-list-title">Inbox <span class="ai-unread-badge" id="vpInboxCount">0</span>
+                            </div>
+                            <div class="ai-filter-tabs">
+                                <button class="ai-filter-tab active" data-filter="all"
+                                    onclick="vpFilterTickets(this)">All</button>
+                                <button class="ai-filter-tab" data-filter="unread"
+                                    onclick="vpFilterTickets(this)">Unread</button>
+                                <button class="ai-filter-tab" data-filter="pending"
+                                    onclick="vpFilterTickets(this)">Pending</button>
+                                <button class="ai-filter-tab" data-filter="resolved"
+                                    onclick="vpFilterTickets(this)">Resolved</button>
+                            </div>
+                        </div>
+                        <div class="ai-ticket-list" id="vpTicketList"></div>
+                    </aside>
+                    <div class="ai-convo-pane">
+                        <div class="ai-empty-state" id="vpEmptyState">
+                            <div class="ai-empty-logo"><span class="uni">uni</span><span class="flow">flow</span></div>
+                            <div class="ai-empty-title">Vice Dean's Inbox</div>
+                            <div class="ai-empty-sub">Select a student inquiry from the list to review and reply.</div>
+                        </div>
+                        <div id="vpActiveConvo" style="display:none;flex:1;flex-direction:column;justify-content:space-between;overflow:hidden;">
+                            <div class="ai-convo-header">
+                                <div class="ai-convo-header-left">
+                                    <div class="ai-convo-avatar" id="vpConvoAvatar">S</div>
+                                    <div>
+                                        <div class="ai-convo-name" id="vpConvoName">—</div>
+                                        <div class="ai-convo-sub" id="vpConvoSub">—</div>
+                                    </div>
+                                </div>
+                                <div style="display:flex;gap:8px;">
+                                    <button class="ai-action-btn resolve" onclick="vpMarkResolved()">Mark Resolved
+                                        ✓</button>
+                                    <button class="ai-action-btn" onclick="vpEscalate()">Escalate to Dean ↑</button>
+                                </div>
+                            </div>
+                            <div class="ai-message-area" id="vpMessageArea"></div>
+                            <div class="ai-reply-area">
+                                <div class="ai-reply-label">Reply as Vice Dean</div>
+                                <div class="ai-reply-box">
+                                    <textarea id="vpReplyTextarea" class="ai-reply-textarea"
+                                        placeholder="Type your official reply here…" maxlength="1000"
+                                        oninput="vpUpdateCharCount()" onkeydown="vpHandleReplyKey(event)"></textarea>
+                                    <button class="ai-send-btn" onclick="vpSendReply()">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                                            stroke-linecap="round">
+                                            <line x1="22" y1="2" x2="11" y2="13" />
+                                            <polygon points="22 2 15 22 11 13 2 9 22 2" />
+                                        </svg>
+                                        Send Reply
+                                    </button>
+                                </div>
+                                <div class="ai-char-counter" id="vpCharCounter">0 / 1000</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <div id="toast-container"></div>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" defer></script>
+    <script src="script.js" defer></script>
+    <script src="enhancements.js" defer></script>
+    <script>
+        const MY_ROLE = 'vice_dean';
+        let grvFilter = 'all';
+        const STATUS_CHIPS = { new: 'chip-new', under_review: 'chip-under_review', escalated: 'chip-escalated', resolved: 'chip-resolved' };
+        const STATUS_LABELS = { new: 'New', under_review: 'Under Review', escalated: 'Escalated', resolved: 'Resolved' };
+
+        document.addEventListener('DOMContentLoaded', () => {
+            updateDateTime(); setInterval(updateDateTime, 30000);
+            updateStats();
+            renderTickets();
+        });
+
+        function updateDateTime() {
+            const el = document.getElementById('vdDateTime');
+            if (el) el.textContent = new Date().toLocaleString('en-EG', { weekday: 'short', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+        }
+
+        function updateStats() {
+            const myTkts = DB.getTasksByRole(MY_ROLE);
+            const grievances = DB.getAllGrievances();
+            document.getElementById('vdMyTkts').textContent = myTkts.length;
+            document.getElementById('vdGrvNew').textContent = grievances.filter(g => g.status === 'new').length;
+            document.getElementById('vdEscalated').textContent = grievances.filter(g => g.status === 'escalated').length;
+            document.getElementById('vdResolved').textContent = grievances.filter(g => g.status === 'resolved').length;
+            const nb = document.getElementById('navTktBadge');
+            if (nb) nb.textContent = myTkts.length || '';
+        }
+
+        function showSection(name, btn) {
+            // Map 'dashboard' to 'tickets' for backward compatibility
+            const sectionName = name === 'dashboard' ? 'tickets' : name;
+            ['tickets', 'grievances', 'inbox'].forEach(s => {
+                const el = document.getElementById('section-' + s);
+                if (el) el.style.display = (s === sectionName) ? '' : 'none';
+            });
+            document.querySelectorAll('.admin-nav-item').forEach(b => b.classList.remove('active'));
+            if (btn) btn.classList.add('active');
+            if (sectionName === 'tickets') renderTickets();
+            if (sectionName === 'grievances') renderGrievances();
+            if (sectionName === 'inbox') vpRenderTicketList(vpCurrentFilter);
+        }
+
+        function renderTickets() {
+            // RBAC: only vice_dean tickets
+            const tkts = DB.getTasksByRole(MY_ROLE);
+            const badge = document.getElementById('tktCountBadge');
+            if (badge) badge.textContent = tkts.length + ' ticket' + (tkts.length !== 1 ? 's' : '');
+            const cont = document.getElementById('vdTktList');
+            cont.innerHTML = '';
+            if (tkts.length === 0) {
+                cont.innerHTML = '<div style="text-align:center;padding:40px;color:var(--text-muted);">No tickets escalated to your role yet.</div>';
+                return;
+            }
+            tkts.forEach(t => {
+                const priColor = t.priority === 'high' ? '#ff4757' : t.priority === 'medium' ? '#f6b93b' : '#2ecc71';
+                const card = document.createElement('div');
+                card.className = 'task-card clickable-ticket';
+                card.id = 'tkt-' + t.id;
+                card.title = 'Click to open in Inbox';
+                card.innerHTML = `
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:6px;">
+                <div class="task-card-subject" style="cursor:pointer;" onclick="vpOpenTicketFromDashboard('${t.id}')">${escHtml(t.subject)}</div>
+                <span style="font-size:11px;font-weight:700;color:${priColor};flex-shrink:0;">${t.priority.toUpperCase()}</span>
+            </div>
+            <div class="task-card-meta">Student: <code style="color:var(--primary-color);">${t.studentId}</code> · Submitted ${t.createdAt}</div>
+            <div style="font-size:11px;color:var(--ai-accent,#f6b93b);margin:6px 0;display:flex;align-items:center;gap:4px;"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 2H2v20l4-4h16V2z"/></svg> Open in Inbox →</div>
+            <div class="task-card-actions">
+                <button class="admin-mini-btn btn-resolve" onclick="event.stopPropagation();resolveTaskVD('${t.id}')">✓ Resolve</button>
+                <button class="admin-mini-btn btn-escalate-dean" onclick="event.stopPropagation();escalateToDean('${t.id}')">↑ Escalate to Dean</button>
+            </div>
+        `;
+                cont.appendChild(card);
+            });
+        }
+
+        function resolveTaskVD(id) {
+            DB.resolveTicket(id);
+            document.getElementById('tkt-' + id)?.remove();
+            updateStats();
+            if (window.ufToast) window.ufToast('Ticket resolved by Vice Dean.', 'success', 2500);
+        }
+        function escalateToDean(id) {
+            DB.escalateTask(id, 'dean');
+            document.getElementById('tkt-' + id)?.remove();
+            updateStats();
+            if (window.ufToast) window.ufToast('Ticket escalated to Dean\'s Office.', 'success', 3000);
+        }
+
+        function filterGrievances(btn) {
+            document.querySelectorAll('.vd-filter').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            grvFilter = btn.dataset.filter;
+            renderGrievances();
+        }
+
+        function renderGrievances() {
+            let grievances = DB.getAllGrievances();
+            if (grvFilter !== 'all') grievances = grievances.filter(g => g.status === grvFilter);
+            const cont = document.getElementById('grievancesList');
+            cont.innerHTML = '';
+            grievances.forEach(g => {
+                const card = document.createElement('div');
+                card.className = `grv-card status-${g.status}`;
+                card.id = 'grv-' + g.id;
+                const doc = DB.getUserById(g.doctorId);
+                const docName = doc ? doc.name : g.doctorId;
+                const canReview = g.status === 'new';
+                const canEscalate = g.status === 'under_review';
+                const canResolve = g.status !== 'resolved' && g.status !== 'escalated';
+                card.innerHTML = `
+            <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:8px;">
+                <div style="font-size:14px;font-weight:700;color:var(--text-main);">${escHtml(g.subject)}</div>
+                <span class="grv-status-chip ${STATUS_CHIPS[g.status]}">${STATUS_LABELS[g.status]}</span>
+            </div>
+            <div style="font-size:11px;color:var(--text-muted);margin-bottom:8px;">Anon ID: <code style="color:var(--primary-color);">${g.studentAnonId}</code> · ${docName} · ${g.createdAt}</div>
+            <div style="font-size:12px;color:var(--text-muted);margin-bottom:10px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;">${escHtml(g.description)}</div>
+            <div style="display:flex;gap:8px;">
+                ${canReview ? `<button class="grv-btn grv-btn-review" onclick="changeGrv('${g.id}','under_review')">Start Review</button>` : ''}
+                ${canEscalate ? `<button class="grv-btn grv-btn-escalate" onclick="changeGrv('${g.id}','escalated')">Escalate to Dean</button>` : ''}
+                ${canResolve ? `<button class="grv-btn grv-btn-resolve" onclick="changeGrv('${g.id}','resolved')">Resolve</button>` : ''}
+            </div>
+        `;
+                cont.appendChild(card);
+            });
+            if (grievances.length === 0) cont.innerHTML = '<div style="text-align:center;padding:40px;color:var(--text-muted);">No grievances in this category.</div>';
+        }
+
+        function changeGrv(id, status) {
+            DB.updateGrievanceStatus(id, status);
+            renderGrievances(); updateStats();
+            if (window.ufToast) window.ufToast(`Grievance: ${STATUS_LABELS[status]}`, 'success', 2500);
+        }
+
+        function escHtml(t) { const d = document.createElement('div'); d.appendChild(document.createTextNode(t)); return d.innerHTML; }
+
+        /* ================================================================
+           UX BRIDGE: Open ticket from Dashboard → Inbox
+        ================================================================ */
+        function vpOpenTicketFromDashboard(dbTicketId) {
+            const inboxBtn = document.querySelector('.admin-nav-item[onclick*="inbox"]');
+            showSection('inbox', inboxBtn);
+            const dbTkt = DB.getTasksByRole(MY_ROLE).find(t => t.id === dbTicketId);
+            const subject = dbTkt ? dbTkt.subject : '';
+            const match = VP_TICKETS.find(t => t.subject === subject) || VP_TICKETS.find(t => t.status === 'unread') || VP_TICKETS[0];
+            if (match) vpOpenTicket(match.id);
+            if (window.ufToast) window.ufToast('Opened in Vice Dean Inbox', 'success', 2000);
+        }
+
+        /* ================================================================
+           EMBEDDED INBOX LOGIC (Prefixed with vp_ to avoid conflicts)
+        ================================================================ */
+        var VP_TICKETS = [
+            {
+                id: 'vp01', status: 'unread', sender: 'Student #311', subject: 'Course Conflict with Lab Schedule',
+                preview: 'Two of my required courses overlap and I cannot register for both…', time: '11:20 AM',
+                messages: [
+                    { from: 'student', text: 'I have a scheduling conflict between CS401 and LAB303. Both are mandatory for my track and they happen at the same time on Tuesdays and Thursdays.', time: '11:20 AM' }
+                ]
+            },
+            {
+                id: 'vp02', status: 'pending', sender: 'Student #089', subject: 'Academic Probation Review Request',
+                preview: 'I am requesting a formal review of my probation status…', time: 'Yesterday',
+                messages: [
+                    { from: 'student', text: 'My GPA dropped last semester due to a family emergency. I have written documentation and am requesting a formal academic probation review.', time: 'Yesterday 10:00 AM' },
+                    { from: 'admin', text: 'Thank you. Your request has been logged. Please attach your supporting documentation and we will schedule a review committee session.', time: 'Yesterday 2:30 PM' }
+                ]
+            },
+            {
+                id: 'vp03', status: 'unread', sender: 'Student #556', subject: 'Withdrawal Without Penalty',
+                preview: 'I need to formally withdraw from one course without academic penalty…', time: '8:55 AM',
+                messages: [
+                    { from: 'student', text: 'I need to withdraw from PHY201 due to health issues. The deadline has technically passed but I have a medical certificate. Is there an exception process?', time: '8:55 AM' }
+                ]
+            },
+            {
+                id: 'vp04', status: 'resolved', sender: 'Student #774', subject: 'Instructor Communication Complaint',
+                preview: 'My professor has not responded to any of my messages for 3 weeks…', time: 'Last Week',
+                messages: [
+                    { from: 'student', text: 'Dr. Ahmed has not replied to my 4 emails over 3 weeks about assignment grading feedback.', time: 'Apr 2' },
+                    { from: 'admin', text: 'We have informed the department head. The instructor has been asked to respond within 48 hours and provide the requested feedback.', time: 'Apr 3' },
+                    { from: 'student', text: 'Resolved, thank you!', time: 'Apr 4' }
+                ]
+            }
+        ];
+
+        var vpActiveTicketId = null;
+        var vpCurrentFilter = 'all';
+
+        function vpRenderTicketList(filter) {
+            const list = document.getElementById('vpTicketList');
+            if (!list) return;
+            const filtered = filter === 'all' ? VP_TICKETS : VP_TICKETS.filter(t => t.status === filter);
+            list.innerHTML = '';
+            filtered.forEach(ticket => {
+                const item = document.createElement('div');
+                item.className = 'ai-ticket-item' + (ticket.id === vpActiveTicketId ? ' active' : '');
+                item.dataset.id = ticket.id;
+                item.onclick = () => vpOpenTicket(ticket.id);
+                item.innerHTML =
+                    `<div class="ai-ticket-avatar ${ticket.status}">S<div class="ai-status-indicator ${ticket.status}"></div></div>` +
+                    `<div class="ai-ticket-body"><div class="ai-ticket-sender">${ticket.sender}</div><div class="ai-ticket-preview">${escHtml(ticket.preview)}</div></div>` +
+                    `<div class="ai-ticket-meta"><span class="ai-ticket-time">${ticket.time}</span><span class="ai-ticket-tag ${ticket.status}">${ticket.status.charAt(0).toUpperCase() + ticket.status.slice(1)}</span></div>`;
+                list.appendChild(item);
+            });
+            const unread = VP_TICKETS.filter(t => t.status === 'unread').length;
+            const badge = document.getElementById('vpInboxCount');
+            if (badge) badge.textContent = VP_TICKETS.length;
+            const navBadge = document.getElementById('navTktBadge');
+            if (navBadge) navBadge.textContent = unread || '';
+        }
+
+        function vpOpenTicket(id) {
+            const ticket = VP_TICKETS.find(t => t.id === id);
+            if (!ticket) return;
+            vpActiveTicketId = ticket.id;
+            if (ticket.status === 'unread') { ticket.status = 'pending'; vpRenderTicketList(vpCurrentFilter); }
+            else { document.querySelectorAll('#vpTicketList .ai-ticket-item').forEach(el => el.classList.toggle('active', el.dataset.id === id)); }
+            document.getElementById('vpEmptyState').style.display = 'none';
+            const cv = document.getElementById('vpActiveConvo');
+            cv.style.display = 'flex';
+            const avatar = document.getElementById('vpConvoAvatar');
+            avatar.textContent = 'S';
+            avatar.className = 'ai-convo-avatar ' + ticket.status;
+            document.getElementById('vpConvoName').textContent = ticket.sender;
+            document.getElementById('vpConvoSub').textContent = ticket.subject + ' · Case #' + ticket.id.toUpperCase();
+            vpRenderConversation(ticket);
+        }
+
+        function vpRenderConversation(ticket) {
+            const area = document.getElementById('vpMessageArea');
+            area.innerHTML = '';
+            const dateRow = document.createElement('div');
+            dateRow.className = 'ai-date-row';
+            dateRow.innerHTML = `<span class="ai-date-chip">${escHtml(ticket.time)}</span>`;
+            area.appendChild(dateRow);
+            ticket.messages.forEach(msg => {
+                const row = document.createElement('div');
+                row.className = 'ai-msg-row ' + (msg.from === 'admin' ? 'from-admin' : 'from-student');
+                row.innerHTML =
+                    `<div class="ai-msg-meta"><span class="ai-msg-sender">${msg.from === 'admin' ? 'Vice Dean' : ticket.sender}</span><span class="ai-msg-time">${msg.time}</span></div>` +
+                    `<div class="ai-msg-bubble">${escHtml(msg.text)}</div>`;
+                area.appendChild(row);
+            });
+            area.scrollTop = area.scrollHeight;
+        }
+
+        window.vpFilterTickets = function (btn) {
+            document.querySelectorAll('#section-inbox .ai-filter-tab').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            vpCurrentFilter = btn.dataset.filter;
+            vpRenderTicketList(vpCurrentFilter);
+        };
+        window.vpMarkResolved = function () {
+            const t = VP_TICKETS.find(t => t.id === vpActiveTicketId);
+            if (!t) return;
+            t.status = 'resolved';
+            vpRenderTicketList(vpCurrentFilter);
+            if (window.ufToast) window.ufToast('Ticket marked as resolved.', 'success');
+        };
+        window.vpEscalate = function () {
+            if (window.ufToast) window.ufToast('Ticket escalated to Dean\'s Office.', 'success', 3000);
+        };
+        window.vpSendReply = function () {
+            const ta = document.getElementById('vpReplyTextarea');
+            const text = ta.value.trim();
+            if (!text) { if (window.ufToast) window.ufToast('Please type a reply first.', 'error', 2000); return; }
+            const t = VP_TICKETS.find(t => t.id === vpActiveTicketId);
+            if (!t) return;
+            const now = new Date();
+            const timeStr = now.getHours().toString().padStart(2, '0') + ':' + now.getMinutes().toString().padStart(2, '0');
+            t.messages.push({ from: 'admin', text, time: 'Just now · ' + timeStr });
+            ta.value = ''; vpUpdateCharCount();
+            vpRenderConversation(t); vpRenderTicketList(vpCurrentFilter);
+            if (window.ufToast) window.ufToast('Reply sent to ' + t.sender + '.', 'success', 2500);
+        };
+        window.vpHandleReplyKey = function (e) {
+            if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); vpSendReply(); }
+        };
+        window.vpUpdateCharCount = function () {
+            const ta = document.getElementById('vpReplyTextarea');
+            const counter = document.getElementById('vpCharCounter');
+            if (!ta || !counter) return;
+            const len = ta.value.length;
+            counter.textContent = len + ' / 1000';
+            counter.className = 'ai-char-counter' + (len > 900 ? (len >= 1000 ? ' limit' : ' warn') : '');
+        };
+    </script>
+</body>
+
+</html>

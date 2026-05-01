@@ -1,0 +1,827 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description"
+        content="uniflow Student Dashboard – Browse doctors and start anonymous academic discussions." />
+    <title>Student Dashboard - uniflow</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css" />
+    <script src="db.js"></script>
+    <script>
+        // Apply theme before paint to avoid flash
+        let _t = localStorage.getItem('theme') || 'light';
+        document.documentElement.setAttribute('data-theme', _t);
+    </script>
+
+</head>
+
+<body>
+
+    <!-- ================================================================
+        COMPONENT 1: GLOBAL BROADCAST BANNER
+    ================================================================ -->
+    <div class="broadcast-banner" id="broadcastBanner" role="alert" aria-live="polite">
+        <!-- Megaphone icon -->
+        <div class="bb-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                stroke-linejoin="round">
+                <path d="M3 11l19-9-9 19-2-8-8-2z" />
+            </svg>
+        </div>
+
+        <!-- Priority label -->
+        <span class="bb-label">Dean's Notice</span>
+
+        <!-- Announcement content -->
+        <div class="bb-content">
+            <div class="bb-title" id="bbTitle">URGENT: Final Exam Schedule Change — Semester 2</div>
+            <div class="bb-sub" id="bbSub">The final exam timetable has been revised. Please check the portal for
+                updated dates before registering.</div>
+        </div>
+
+        <!-- Meta: who published, when -->
+        <div class="bb-meta" id="bbMeta">Dean's Office · Today, 10:42 AM</div>
+
+        <!-- Dismiss button -->
+        <button class="bb-close" id="bbClose" aria-label="Dismiss announcement" title="Dismiss">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+                stroke-linecap="round">
+                <line x1="18" y1="6" x2="6" y2="18" />
+                <line x1="6" y1="6" x2="18" y2="18" />
+            </svg>
+        </button>
+    </div>
+
+    <div id="liquid-ether-container"></div>
+    <canvas id="particle-network-canvas"></canvas>
+
+    <header class="top-header">
+        <div class="logo"><span class="uni">uni</span><span class="flow">flow</span></div>
+
+        <nav class="nav-wrapper">
+            <div class="sliding-indicator"></div>
+            <a href="student-dashboard.html" class="nav-item active">Home</a>
+            <a href="drop-chat.html" class="nav-item">Community</a>
+            <a href="helpdesk.html" class="nav-item">Help Desk</a>
+            <a href="my-chats.html" class="nav-item">My Chats</a>
+            <a href="history.html" class="nav-item">History</a>
+            <a href="#contact" class="nav-item">Contact</a>
+        </nav>
+        </nav>
+
+        <div class="header-actions">
+            <button id="themeToggle" class="theme-toggle-btn" title="Toggle Theme" aria-label="Toggle Theme">
+                <svg class="sun-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="5"></circle>
+                    <line x1="12" y1="1" x2="12" y2="3"></line>
+                    <line x1="12" y1="21" x2="12" y2="23"></line>
+                    <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+                    <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+                    <line x1="1" y1="12" x2="3" y2="12"></line>
+                    <line x1="21" y1="12" x2="23" y2="12"></line>
+                    <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+                    <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+                </svg>
+                <svg class="moon-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+                </svg>
+            </button>
+
+            <div class="notification-wrapper">
+
+                <button class="notification-btn" title="Notifications" id="notificationBtn">
+                    <svg viewBox="0 0 448 512" class="bell">
+                        <path
+                            d="M224 0c-17.7 0-32 14.3-32 32V49.9C119.5 61.4 64 124.2 64 200v33.4c0 45.4-15.5 89.5-43.8 124.9L5.3 377c-5.8 7.2-6.9 17.1-2.9 25.4S14.8 416 24 416H424c9.2 0 17.6-5.3 21.6-13.6s2.9-18.2-2.9-25.4l-14.9-18.6C399.5 322.9 384 278.8 384 233.4V200c0-75.8-55.5-138.6-128-150.1V32c0-17.7-14.3-32-32-32zm0 96h8c57.4 0 104 46.6 104 104v33.4c0 47.9 13.9 94.6 39.7 134.6H72.3C98.1 328 112 281.3 112 233.4V200c0-57.4 46.6-104 104-104h8zm64 352H224 160c0 17 6.7 33.3 18.7 45.3s28.3 18.7 45.3 18.7s33.3-6.7 45.3-18.7s18.7-28.3 18.7-45.3z">
+                        </path>
+                    </svg>
+                    <span class="noti-badge">2</span>
+                </button>
+                <div class="notification-dropdown" id="notiDropdown">
+                    <div class="noti-header">
+                        <h3>Notifications</h3>
+                        <button class="mark-all-read" onclick="markAllAsRead()">Mark all as read</button>
+                    </div>
+
+                    <div class="noti-body" id="notiList">
+                        <div class="noti-item unread" onclick="openChatFromNotification('CHAT_789')">
+                            <div class="noti-avatar">
+                                <img src="https://api.dicebear.com/7.x/avataaars/svg?seed=doctorX&backgroundColor=d1e8ff"
+                                    alt="Doctor">
+                            </div>
+                            <div class="noti-content">
+                                <p>Dr. Ahmed Mansour replied to your message in <span class="chat-link">Computer
+                                        Science</span>.</p>
+                                <span class="noti-time">2 mins ago</span>
+                            </div>
+                        </div>
+
+                        <div class="noti-item unread" onclick="openChatFromNotification('CHAT_101')">
+                            <div class="noti-avatar">
+                                <div class="noti-icon resolved">✅</div>
+                            </div>
+                            <div class="noti-content">
+                                <p>Your session with Dr. Sara in <span class="chat-link">AI Concepts</span> has been
+                                    resolved.</p>
+                                <span class="noti-time">1 hour ago</span>
+                            </div>
+                        </div>
+
+                        <div class="noti-item">
+                            <div class="noti-icon welcome">👋</div>
+                            <div class="noti-content">
+                                <p>Welcome to Uniflow! Start your first academic discussion now.</p>
+                                <span class="noti-time">1 day ago</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+            <div class="profile-avatar-btn" onclick="window.location.href='student-profile.html'">
+                <img src="https://api.dicebear.com/7.x/avataaars/svg?seed=Hussein" alt="Profile">
+            </div>
+        </div>
+    </header>
+
+    <main class="main-content">
+
+        <section class="dashboard-welcome blur-reveal">
+            <h1 class="blur-reveal">Welcome back, <span id="userDisplayName">Student</span>!</h1>
+            <p>Best wishes for a successful academic journey. Select a doctor to start an anonymous discussion.</p>
+
+            <!-- Live search -->
+            <div class="doctor-search-wrap blur-reveal" style="transition-delay:.15s">
+                <input type="text" id="doctorSearch" placeholder="Search by name, subject, or specialisation…"
+                    autocomplete="off" />
+                <svg class="search-icon" viewBox="0 0 24 24">
+                    <circle cx="11" cy="11" r="8" />
+                    <line x1="21" y1="21" x2="16.65" y2="16.65" />
+                </svg>
+            </div>
+        </section>
+
+        <!-- Skeleton placeholders shown until cards load -->
+        <div id="doctorsGridSkeleton" class="doctors-grid" style="padding: 0 5vw; max-width:1400px; margin:0 auto;">
+            <div class="skeleton-card">
+                <div class="skeleton skeleton-avatar"></div>
+                <div class="skeleton skeleton-line" style="width:60%"></div>
+                <div class="skeleton skeleton-line-sm" style="width:40%"></div>
+                <div class="skeleton skeleton-line-sm" style="width:50%"></div>
+            </div>
+            <div class="skeleton-card">
+                <div class="skeleton skeleton-avatar"></div>
+                <div class="skeleton skeleton-line" style="width:60%"></div>
+                <div class="skeleton skeleton-line-sm" style="width:40%"></div>
+                <div class="skeleton skeleton-line-sm" style="width:50%"></div>
+            </div>
+            <div class="skeleton-card">
+                <div class="skeleton skeleton-avatar"></div>
+                <div class="skeleton skeleton-line" style="width:60%"></div>
+                <div class="skeleton skeleton-line-sm" style="width:40%"></div>
+                <div class="skeleton skeleton-line-sm" style="width:50%"></div>
+            </div>
+            <div class="skeleton-card">
+                <div class="skeleton skeleton-avatar"></div>
+                <div class="skeleton skeleton-line" style="width:60%"></div>
+                <div class="skeleton skeleton-line-sm" style="width:40%"></div>
+                <div class="skeleton skeleton-line-sm" style="width:50%"></div>
+            </div>
+        </div>
+
+        <div id="doctorsGrid" class="doctors-grid"
+            style="display:none; padding: 0 5vw; max-width:1400px; margin:0 auto;">
+            <!-- Populated by DB.getDoctors() on DOMContentLoaded -->
+            <div class="doctor-card blur-reveal" style="transition-delay:1.0s"
+                onclick="startChat('DOC-NEW1', 'Dr. Youssef El-Din', 'Physics', 'DrYoussef')">
+                <div class="shine-effect"></div>
+                <div class="doc-img-wrapper"
+                    onclick="event.stopPropagation(); localStorage.setItem('targetDocName', 'Dr. Youssef El-Din'); localStorage.setItem('targetDocSubject', 'Physics'); localStorage.setItem('targetDocImage', 'https://api.dicebear.com/7.x/avataaars/svg?seed=DrYoussef&backgroundColor=d1e8ff'); window.location.href='doctor-profile.html';"
+                    title="View Profile">
+                    <img src="https://api.dicebear.com/7.x/avataaars/svg?seed=DrYoussef&backgroundColor=d1e8ff"
+                        alt="Dr. Youssef El-Din">
+                </div>
+                <div class="doc-info">
+                    <h3>Dr. Youssef El-Din</h3>
+                    <span class="doc-department">Physics</span>
+                    <div class="doc-subjects"><span class="subject-tag">Quantum Mechanics</span><span
+                            class="subject-tag">Thermodynamics</span></div>
+                </div>
+            </div>
+            <div class="doctor-card blur-reveal" style="transition-delay:1.0s"
+                onclick="startChat('DOC-NEW2', 'Dr. Mona Zaki', 'Biology', 'DrMonaZ')">
+                <div class="shine-effect"></div>
+                <div class="doc-img-wrapper"
+                    onclick="event.stopPropagation(); localStorage.setItem('targetDocName', 'Dr. Mona Zaki'); localStorage.setItem('targetDocSubject', 'Biology'); localStorage.setItem('targetDocImage', 'https://api.dicebear.com/7.x/avataaars/svg?seed=DrMonaZ&backgroundColor=d1e8ff'); window.location.href='doctor-profile.html';"
+                    title="View Profile">
+                    <img src="https://api.dicebear.com/7.x/avataaars/svg?seed=DrMonaZ&backgroundColor=d1e8ff"
+                        alt="Dr. Mona Zaki">
+                </div>
+                <div class="doc-info">
+                    <h3>Dr. Mona Zaki</h3>
+                    <span class="doc-department">Biology</span>
+                    <div class="doc-subjects"><span class="subject-tag">Genetics</span><span class="subject-tag">Cell
+                            Biology</span></div>
+                </div>
+            </div>
+            <div class="doctor-card blur-reveal" style="transition-delay:1.0s"
+                onclick="startChat('DOC-NEW3', 'Dr. Hassan Ali', 'Chemistry', 'DrHassan')">
+                <div class="shine-effect"></div>
+                <div class="doc-img-wrapper"
+                    onclick="event.stopPropagation(); localStorage.setItem('targetDocName', 'Dr. Hassan Ali'); localStorage.setItem('targetDocSubject', 'Chemistry'); localStorage.setItem('targetDocImage', 'https://api.dicebear.com/7.x/avataaars/svg?seed=DrHassan&backgroundColor=d1e8ff'); window.location.href='doctor-profile.html';"
+                    title="View Profile">
+                    <img src="https://api.dicebear.com/7.x/avataaars/svg?seed=DrHassan&backgroundColor=d1e8ff"
+                        alt="Dr. Hassan Ali">
+                </div>
+                <div class="doc-info">
+                    <h3>Dr. Hassan Ali</h3>
+                    <span class="doc-department">Chemistry</span>
+                    <div class="doc-subjects"><span class="subject-tag">Organic</span><span
+                            class="subject-tag">Inorganic</span></div>
+                </div>
+            </div>
+            <div class="doctor-card blur-reveal" style="transition-delay:1.0s"
+                onclick="startChat('DOC-NEW4', 'Dr. Ramy Essam', 'Economics', 'DrRamy')">
+                <div class="shine-effect"></div>
+                <div class="doc-img-wrapper"
+                    onclick="event.stopPropagation(); localStorage.setItem('targetDocName', 'Dr. Ramy Essam'); localStorage.setItem('targetDocSubject', 'Economics'); localStorage.setItem('targetDocImage', 'https://api.dicebear.com/7.x/avataaars/svg?seed=DrRamy&backgroundColor=d1e8ff'); window.location.href='doctor-profile.html';"
+                    title="View Profile">
+                    <img src="https://api.dicebear.com/7.x/avataaars/svg?seed=DrRamy&backgroundColor=d1e8ff"
+                        alt="Dr. Ramy Essam">
+                </div>
+                <div class="doc-info">
+                    <h3>Dr. Ramy Essam</h3>
+                    <span class="doc-department">Economics</span>
+                    <div class="doc-subjects"><span class="subject-tag">Microeconomics</span><span
+                            class="subject-tag">Macroeconomics</span></div>
+                </div>
+            </div>
+            <div class="doctor-card blur-reveal" style="transition-delay:1.0s"
+                onclick="startChat('DOC-NEW5', 'Dr. Layla Samir', 'English', 'DrLayla')">
+                <div class="shine-effect"></div>
+                <div class="doc-img-wrapper"
+                    onclick="event.stopPropagation(); localStorage.setItem('targetDocName', 'Dr. Layla Samir'); localStorage.setItem('targetDocSubject', 'English'); localStorage.setItem('targetDocImage', 'https://api.dicebear.com/7.x/avataaars/svg?seed=DrLayla&backgroundColor=d1e8ff'); window.location.href='doctor-profile.html';"
+                    title="View Profile">
+                    <img src="https://api.dicebear.com/7.x/avataaars/svg?seed=DrLayla&backgroundColor=d1e8ff"
+                        alt="Dr. Layla Samir">
+                </div>
+                <div class="doc-info">
+                    <h3>Dr. Layla Samir</h3>
+                    <span class="doc-department">English</span>
+                    <div class="doc-subjects"><span class="subject-tag">Literature</span><span
+                            class="subject-tag">Linguistics</span></div>
+                </div>
+            </div>
+            <div class="doctor-card blur-reveal" style="transition-delay:1.0s"
+                onclick="startChat('DOC-NEW6', 'Dr. Kamal Fouad', 'History', 'DrKamal')">
+                <div class="shine-effect"></div>
+                <div class="doc-img-wrapper"
+                    onclick="event.stopPropagation(); localStorage.setItem('targetDocName', 'Dr. Kamal Fouad'); localStorage.setItem('targetDocSubject', 'History'); localStorage.setItem('targetDocImage', 'https://api.dicebear.com/7.x/avataaars/svg?seed=DrKamal&backgroundColor=d1e8ff'); window.location.href='doctor-profile.html';"
+                    title="View Profile">
+                    <img src="https://api.dicebear.com/7.x/avataaars/svg?seed=DrKamal&backgroundColor=d1e8ff"
+                        alt="Dr. Kamal Fouad">
+                </div>
+                <div class="doc-info">
+                    <h3>Dr. Kamal Fouad</h3>
+                    <span class="doc-department">History</span>
+                    <div class="doc-subjects"><span class="subject-tag">Ancient History</span><span
+                            class="subject-tag">Modern History</span></div>
+                </div>
+            </div>
+            <div class="doctor-card blur-reveal" style="transition-delay:1.0s"
+                onclick="startChat('DOC-NEW7', 'Dr. Ahmed Tarek', 'Computer Science', 'DrAhmedT')">
+                <div class="shine-effect"></div>
+                <div class="doc-img-wrapper"
+                    onclick="event.stopPropagation(); localStorage.setItem('targetDocName', 'Dr. Ahmed Tarek'); localStorage.setItem('targetDocSubject', 'Computer Science'); localStorage.setItem('targetDocImage', 'https://api.dicebear.com/7.x/avataaars/svg?seed=DrAhmedT&backgroundColor=d1e8ff'); window.location.href='doctor-profile.html';"
+                    title="View Profile">
+                    <img src="https://api.dicebear.com/7.x/avataaars/svg?seed=DrAhmedT&backgroundColor=d1e8ff"
+                        alt="Dr. Ahmed Tarek">
+                </div>
+                <div class="doc-info">
+                    <h3>Dr. Ahmed Tarek</h3>
+                    <span class="doc-department">Computer Science</span>
+                    <div class="doc-subjects"><span class="subject-tag">Algorithms</span><span
+                            class="subject-tag">Data Structures</span></div>
+                </div>
+            </div>
+            <div class="doctor-card blur-reveal" style="transition-delay:1.0s"
+                onclick="startChat('DOC-NEW8', 'Dr. Salma Yasser', 'Mathematics', 'DrSalmaY')">
+                <div class="shine-effect"></div>
+                <div class="doc-img-wrapper"
+                    onclick="event.stopPropagation(); localStorage.setItem('targetDocName', 'Dr. Salma Yasser'); localStorage.setItem('targetDocSubject', 'Mathematics'); localStorage.setItem('targetDocImage', 'https://api.dicebear.com/7.x/avataaars/svg?seed=DrSalmaY&backgroundColor=d1e8ff'); window.location.href='doctor-profile.html';"
+                    title="View Profile">
+                    <img src="https://api.dicebear.com/7.x/avataaars/svg?seed=DrSalmaY&backgroundColor=d1e8ff"
+                        alt="Dr. Salma Yasser">
+                </div>
+                <div class="doc-info">
+                    <h3>Dr. Salma Yasser</h3>
+                    <span class="doc-department">Mathematics</span>
+                    <div class="doc-subjects"><span class="subject-tag">Calculus</span><span
+                            class="subject-tag">Linear Algebra</span></div>
+                </div>
+            </div>
+            <div class="doctor-card blur-reveal" style="transition-delay:1.0s"
+                onclick="startChat('DOC-NEW9', 'Dr. Omar Farouk', 'Software Engineering', 'DrOmarF')">
+                <div class="shine-effect"></div>
+                <div class="doc-img-wrapper"
+                    onclick="event.stopPropagation(); localStorage.setItem('targetDocName', 'Dr. Omar Farouk'); localStorage.setItem('targetDocSubject', 'Software Engineering'); localStorage.setItem('targetDocImage', 'https://api.dicebear.com/7.x/avataaars/svg?seed=DrOmarF&backgroundColor=d1e8ff'); window.location.href='doctor-profile.html';"
+                    title="View Profile">
+                    <img src="https://api.dicebear.com/7.x/avataaars/svg?seed=DrOmarF&backgroundColor=d1e8ff"
+                        alt="Dr. Omar Farouk">
+                </div>
+                <div class="doc-info">
+                    <h3>Dr. Omar Farouk</h3>
+                    <span class="doc-department">Software Engineering</span>
+                    <div class="doc-subjects"><span class="subject-tag">System Design</span><span
+                            class="subject-tag">Testing</span></div>
+                </div>
+            </div>
+            <div class="doctor-card blur-reveal" style="transition-delay:1.0s"
+                onclick="startChat('DOC-NEW10', 'Dr. Nadine Wael', 'Artificial Intelligence', 'DrNadineW')">
+                <div class="shine-effect"></div>
+                <div class="doc-img-wrapper"
+                    onclick="event.stopPropagation(); localStorage.setItem('targetDocName', 'Dr. Nadine Wael'); localStorage.setItem('targetDocSubject', 'Artificial Intelligence'); localStorage.setItem('targetDocImage', 'https://api.dicebear.com/7.x/avataaars/svg?seed=DrNadineW&backgroundColor=d1e8ff'); window.location.href='doctor-profile.html';"
+                    title="View Profile">
+                    <img src="https://api.dicebear.com/7.x/avataaars/svg?seed=DrNadineW&backgroundColor=d1e8ff"
+                        alt="Dr. Nadine Wael">
+                </div>
+                <div class="doc-info">
+                    <h3>Dr. Nadine Wael</h3>
+                    <span class="doc-department">Artificial Intelligence</span>
+                    <div class="doc-subjects"><span class="subject-tag">Machine Learning</span><span
+                            class="subject-tag">Deep Learning</span></div>
+                </div>
+            </div>
+            <div class="doctor-card blur-reveal" style="transition-delay:1.0s"
+                onclick="startChat('DOC-NEW11', 'Dr. Kareem Safwat', 'Cyber Security', 'DrKareemS')">
+                <div class="shine-effect"></div>
+                <div class="doc-img-wrapper"
+                    onclick="event.stopPropagation(); localStorage.setItem('targetDocName', 'Dr. Kareem Safwat'); localStorage.setItem('targetDocSubject', 'Cyber Security'); localStorage.setItem('targetDocImage', 'https://api.dicebear.com/7.x/avataaars/svg?seed=DrKareemS&backgroundColor=d1e8ff'); window.location.href='doctor-profile.html';"
+                    title="View Profile">
+                    <img src="https://api.dicebear.com/7.x/avataaars/svg?seed=DrKareemS&backgroundColor=d1e8ff"
+                        alt="Dr. Kareem Safwat">
+                </div>
+                <div class="doc-info">
+                    <h3>Dr. Kareem Safwat</h3>
+                    <span class="doc-department">Cyber Security</span>
+                    <div class="doc-subjects"><span class="subject-tag">Cryptography</span><span
+                            class="subject-tag">Network Security</span></div>
+                </div>
+            </div>
+            <div class="doctor-card blur-reveal" style="transition-delay:1.0s"
+                onclick="startChat('DOC-NEW12', 'Dr. Dina Magdy', 'Information Systems', 'DrDinaM')">
+                <div class="shine-effect"></div>
+                <div class="doc-img-wrapper"
+                    onclick="event.stopPropagation(); localStorage.setItem('targetDocName', 'Dr. Dina Magdy'); localStorage.setItem('targetDocSubject', 'Information Systems'); localStorage.setItem('targetDocImage', 'https://api.dicebear.com/7.x/avataaars/svg?seed=DrDinaM&backgroundColor=d1e8ff'); window.location.href='doctor-profile.html';"
+                    title="View Profile">
+                    <img src="https://api.dicebear.com/7.x/avataaars/svg?seed=DrDinaM&backgroundColor=d1e8ff"
+                        alt="Dr. Dina Magdy">
+                </div>
+                <div class="doc-info">
+                    <h3>Dr. Dina Magdy</h3>
+                    <span class="doc-department">Information Systems</span>
+                    <div class="doc-subjects"><span class="subject-tag">Databases</span><span
+                            class="subject-tag">Data Mining</span></div>
+                </div>
+            </div>
+        </div>
+        <p id="searchNoResults" class="doctor-search-no-results" style="display:none;">No doctors match <strong
+                id="searchQuery"></strong> — try a different keyword.</p>
+        </section>
+
+        <!-- Doctor search logic -->
+        <script>
+            document.addEventListener('DOMContentLoaded', () => {
+                const skeleton = document.getElementById('doctorsGridSkeleton');
+                const grid = document.getElementById('doctorsGrid');
+                const noResult = document.getElementById('searchNoResults');
+                const searchEl = document.getElementById('doctorSearch');
+
+                // Reveal cards after short delay (simulates async load)
+                setTimeout(() => {
+                    skeleton.style.display = 'none';
+                    grid.style.display = 'grid';
+                }, 700);
+
+                // Live search
+                function highlight(text, query) {
+                    if (!query) return text;
+                    const reg = new RegExp(`(${query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'gi');
+                    return text.replace(reg, '<mark class="doc-highlight">$1</mark>');
+                }
+
+                if (searchEl) {
+                    searchEl.addEventListener('input', () => {
+                        const q = searchEl.value.trim().toLowerCase();
+                        const cards = grid.querySelectorAll('.doctor-card');
+                        let visible = 0;
+                        cards.forEach(card => {
+                            const text = card.textContent.toLowerCase();
+                            if (!q || text.includes(q)) {
+                                card.classList.remove('hidden');
+                                visible++;
+                            } else {
+                                card.classList.add('hidden');
+                            }
+                        });
+                        const qEl = document.getElementById('searchQuery');
+                        if (qEl) qEl.textContent = `"${searchEl.value.trim()}"`;
+                        noResult.style.display = (q && visible === 0) ? 'block' : 'none';
+                    });
+                }
+
+                // Broadcast Banner Logic
+                const banner = document.getElementById('broadcastBanner');
+                const closeBtn = document.getElementById('bbClose');
+                if (closeBtn && banner) {
+                    // Restore dismissed state across page loads
+                    if (sessionStorage.getItem('bb_dismissed') === '1') {
+                        banner.style.display = 'none';
+                    } else {
+                        closeBtn.addEventListener('click', function () {
+                            banner.classList.add('dismissed');
+                            banner.addEventListener('animationend', function () {
+                                banner.style.display = 'none';
+                            }, { once: true });
+                            sessionStorage.setItem('bb_dismissed', '1');
+                        });
+
+                        // Load broadcast from DB if published
+                        if (window.DB && DB.getAllBroadcasts) {
+                            var broadcasts = DB.getAllBroadcasts();
+                            if (broadcasts && broadcasts.length > 0) {
+                                var latest = broadcasts[broadcasts.length - 1];
+                                var el = document.getElementById('bbTitle');
+                                var sub = document.getElementById('bbSub');
+                                var meta = document.getElementById('bbMeta');
+                                if (el) el.textContent = latest.title;
+                                if (sub) sub.textContent = latest.content.substring(0, 120) + (latest.content.length > 120 ? '…' : '');
+                                if (meta) meta.textContent = latest.publishedBy + ' · ' + latest.publishedAt;
+                            }
+                        }
+                    }
+                }
+            });
+        </script>
+
+    </main>
+    <footer id="contact" class="spacious-glass-footer">
+        <div class="footer-main-content">
+
+            <div class="footer-brand-area">
+                <h2 class="footer-logo-large">
+                    <span class="logo-uni">uni</span><span class="logo-flow">flow</span>
+                </h2>
+                <p class="footer-slogan">Secure academic communication.</p>
+            </div>
+
+            <div class="footer-links-area">
+                <a href="support.html" class="spacious-link">Support</a>
+                <a href="privacy.html" class="spacious-link">Privacy</a>
+                <a href="terms.html" class="spacious-link">Terms</a>
+            </div>
+
+        </div>
+
+        <div class="footer-bottom-bar">
+            <p>&copy; 2026 The 7 Builders. All rights reserved.</p>
+        </div>
+    </footer>
+
+    <nav class="mobile-bottom-nav" aria-label="Mobile Navigation">
+        <a href="student-dashboard.html" class="mb-nav-item active" aria-label="Home">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1v-9.5z" />
+            </svg>
+            <span>Home</span>
+        </a>
+        <a href="drop-chat.html" class="mb-nav-item" aria-label="Community">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M4 5h16a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H9l-5 4v-4H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z" />
+            </svg>
+            <span>Community</span>
+        </a>
+        <a href="helpdesk.html" class="mb-nav-item" aria-label="Help Desk">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path
+                    d="M12 2a8 8 0 0 1 8 8v3a3 3 0 0 1-3 3h-1a4 4 0 0 1-8 0H7a3 3 0 0 1-3-3v-3a8 8 0 0 1 8-8zM10 19a2 2 0 0 0 4 0h-4z" />
+            </svg>
+            <span>Help</span>
+        </a>
+        <a href="my-chats.html" class="mb-nav-item" aria-label="My Chats">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M21 11.5A8.5 8.5 0 0 1 12.5 20H6l-3 2v-5.5A8.5 8.5 0 1 1 21 11.5z" />
+            </svg>
+            <span>Chats</span>
+        </a>
+        <a href="history.html" class="mb-nav-item" aria-label="History">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M13 3a9 9 0 1 0 8.95 10H20a7 7 0 1 1-2.05-4.95L15 11h7V4l-2.62 2.62A8.97 8.97 0 0 0 13 3z" />
+            </svg>
+            <span>History</span>
+        </a>
+    </nav>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" defer></script>
+    <script src="https://cdn.jsdelivr.net/gh/studio-freight/lenis@1.0.19/bundled/lenis.min.js" defer></script>
+    <script src="script.js" defer></script>
+    <script src="enhancements.js" defer></script>
+
+    <div id="toast-container"></div>
+
+    <!-- =========================================================
+     SMART AI ASSISTANT WIDGET (Glassmorphism & FAB)
+========================================================= -->
+    <style>
+        #ai-widget-container {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            z-index: 9999;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            gap: 16px;
+            font-family: 'Inter', sans-serif;
+        }
+
+        #ai-chat-window {
+            width: 350px;
+            max-width: calc(100vw - 40px);
+            height: 480px;
+            background: var(--glass-bg);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid var(--glass-border);
+            border-radius: 20px;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            transform: translateY(20px) scale(0.95);
+            opacity: 0;
+            pointer-events: none;
+            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            transform-origin: bottom right;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+        }
+
+        #ai-chat-window.active {
+            transform: translateY(0) scale(1);
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .ai-chat-header {
+            padding: 16px 20px;
+            background: rgba(var(--primary-rgb), 0.15);
+            border-bottom: 1px solid var(--glass-border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .ai-chat-title {
+            font-size: 15px;
+            font-weight: 700;
+            color: var(--text-main);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .ai-chat-title svg {
+            color: var(--primary-color);
+        }
+
+        .ai-chat-close {
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            cursor: pointer;
+            font-size: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: color 0.2s;
+        }
+
+        .ai-chat-close:hover {
+            color: var(--text-main);
+        }
+
+        .ai-chat-messages {
+            flex: 1;
+            padding: 16px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .ai-chat-bubble {
+            max-width: 85%;
+            padding: 12px 16px;
+            border-radius: 16px;
+            font-size: 13px;
+            line-height: 1.5;
+            color: var(--text-main);
+        }
+
+        .ai-chat-bubble.ai {
+            align-self: flex-start;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--glass-border);
+            border-bottom-left-radius: 4px;
+        }
+
+        [data-theme="light"] .ai-chat-bubble.ai {
+            background: rgba(0, 0, 0, 0.05);
+            border-color: rgba(0, 0, 0, 0.08);
+        }
+
+        .ai-chat-bubble.user {
+            align-self: flex-end;
+            background: var(--primary-color);
+            color: #fff;
+            border-bottom-right-radius: 4px;
+        }
+
+        .ai-chat-input-area {
+            padding: 14px 16px;
+            border-top: 1px solid var(--glass-border);
+            background: rgba(0, 0, 0, 0.2);
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        [data-theme="light"] .ai-chat-input-area {
+            background: rgba(255, 255, 255, 0.3);
+        }
+
+        .ai-chat-input {
+            flex: 1;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--glass-border);
+            border-radius: 20px;
+            padding: 10px 16px;
+            color: var(--text-main);
+            font-size: 13px;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        [data-theme="light"] .ai-chat-input {
+            background: rgba(0, 0, 0, 0.03);
+            border-color: rgba(0, 0, 0, 0.1);
+        }
+
+        .ai-chat-input:focus {
+            border-color: var(--primary-color);
+        }
+
+        .ai-chat-send {
+            background: var(--primary-color);
+            color: #fff;
+            border: none;
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: transform 0.2s, background 0.2s;
+        }
+
+        .ai-chat-send:active {
+            transform: scale(0.9);
+        }
+
+        #ai-fab {
+            width: 56px;
+            height: 56px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--secondary-color), var(--primary-color));
+            border: none;
+            color: #fff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            box-shadow: 0 8px 24px rgba(var(--primary-rgb), 0.4);
+            transition: transform 0.25s, box-shadow 0.25s;
+        }
+
+        #ai-fab:hover {
+            transform: translateY(-4px) scale(1.05);
+            box-shadow: 0 12px 32px rgba(var(--primary-rgb), 0.6);
+        }
+
+        #ai-fab svg {
+            width: 24px;
+            height: 24px;
+            transition: transform 0.3s;
+        }
+
+        #ai-fab.active svg:not(.close-icon) {
+            transform: rotate(90deg) scale(0);
+            opacity: 0;
+            position: absolute;
+        }
+
+        #ai-fab .close-icon {
+            position: absolute;
+            transform: rotate(-90deg) scale(0);
+            opacity: 0;
+            width: 24px;
+            height: 24px;
+            transition: transform 0.3s, opacity 0.3s;
+        }
+
+        #ai-fab.active .close-icon {
+            transform: rotate(0) scale(1);
+            opacity: 1;
+        }
+
+        .ai-chat-messages::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .ai-chat-messages::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        .ai-chat-messages::-webkit-scrollbar-thumb {
+            background: rgba(100, 100, 100, 0.4);
+            border-radius: 10px;
+        }
+    </style>
+
+    <div id="ai-widget-container">
+        <div id="ai-chat-window">
+            <div class="ai-chat-header">
+                <div class="ai-chat-title">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                        stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
+                    </svg>
+                    Uni-flow AI Assistant
+                </div>
+                <button class="ai-chat-close" onclick="toggleAIChat()">✕</button>
+            </div>
+            <div class="ai-chat-messages">
+                <div class="ai-chat-bubble ai">
+                    Hello! I am your Uni-flow Assistant. How can I help you today?
+                </div>
+                <div class="ai-chat-bubble user">
+                    When is the registration drop deadline?
+                </div>
+                <div class="ai-chat-bubble ai">
+                    The deadline to drop courses for the current semester is <strong>October 15, 2026</strong>. Would
+                    you like me to guide you to the registration portal?
+                </div>
+            </div>
+            <div class="ai-chat-input-area">
+                <input type="text" class="ai-chat-input" placeholder="Ask a question..." />
+                <button class="ai-chat-send">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+                        stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="22" y1="2" x2="11" y2="13"></line>
+                        <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+                    </svg>
+                </button>
+            </div>
+        </div>
+
+        <button id="ai-fab" onclick="toggleAIChat()" aria-label="Open AI Assistant">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                stroke-linejoin="round">
+                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+            </svg>
+            <svg class="close-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+                stroke-linecap="round" stroke-linejoin="round">
+                <line x1="18" y1="6" x2="6" y2="18"></line>
+                <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+        </button>
+    </div>
+
+    <script>
+        function toggleAIChat() {
+            const fab = document.getElementById('ai-fab');
+            const chatWindow = document.getElementById('ai-chat-window');
+            fab.classList.toggle('active');
+            chatWindow.classList.toggle('active');
+        }
+    </script>
+
+</body>
+
+</html>

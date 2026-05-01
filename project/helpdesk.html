@@ -1,0 +1,410 @@
+
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="description" content="Uni-Flow Help Desk – Submit and track your support tickets." />
+<title>Help Desk – uniflow</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css" />
+<script src="db.js"></script>
+<script>let _t=localStorage.getItem('theme')||'light';document.documentElement.setAttribute('data-theme',_t);</script>
+</head>
+<body>
+<div id="liquid-ether-container"></div>
+<canvas id="particle-network-canvas"></canvas>
+<div class="modal-overlay" id="ticketModal">
+    <div class="modal-glass" style="max-width:520px;text-align:left;">
+        <button class="close-btn" onclick="closeTicketModal()" aria-label="Close">✕</button>
+        <h2 class="modal-title" style="font-size:20px;margin-bottom:8px;" id="tModalSubject">Ticket Subject</h2>
+        <div id="tModalMeta" style="display:flex;gap:10px;margin-bottom:20px;flex-wrap:wrap;"></div>
+        <div id="tModalThread" style="max-height:40vh;overflow-y:auto;display:flex;flex-direction:column;gap:12px;margin-bottom:20px;padding-right:8px;"></div>
+        <div id="tModalReplyBox" style="display:none;border-top:1px solid var(--glass-border);padding-top:16px;">
+            <textarea id="tReplyInput" rows="3" placeholder="Type your reply here..." style="width:100%;padding:12px 16px;background:var(--glass-bg);border:1px solid var(--glass-border);border-radius:12px;color:var(--text-main);font-size:14px;outline:none;resize:none;font-family:'Inter',sans-serif;box-sizing:border-box;margin-bottom:12px;"></textarea>
+            <div style="display:flex; gap:10px;">
+                <button class="btn-primary" onclick="submitTicketReply()" style="flex:1; padding:12px; border-radius:12px; font-weight:700;">Reply</button>
+                <button class="btn-secondary" onclick="markTicketResolved()" style="background:rgba(46,204,113,0.1); color:#2ecc71; border:1px solid rgba(46,204,113,0.3); padding:12px; border-radius:12px; font-weight:700; cursor:pointer; flex:1;">Mark as Resolved ✓</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<header class="top-header">
+    <div class="logo"><span class="uni">uni</span><span class="flow">flow</span></div>
+    <nav class="nav-wrapper">
+        <div class="sliding-indicator"></div>
+        <a href="student-dashboard.html" class="nav-item">Home</a>
+        <a href="drop-chat.html" class="nav-item">Community</a>
+        <a href="helpdesk.html" class="nav-item active">Help Desk</a>
+        <a href="my-chats.html" class="nav-item">My Chats</a>
+        <a href="history.html" class="nav-item active">History</a>
+         <a href="#contact" class="nav-item">Contact</a> </nav>
+    </nav>
+    <div class="header-actions">
+        <button id="themeToggle" class="theme-toggle-btn" title="Toggle Theme" aria-label="Toggle Theme">
+            <svg class="sun-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+            <svg class="moon-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        </button>
+        <div class="profile-avatar-btn" onclick="window.location.href='student-dashboard.html'">
+            <img id="hd-avatar" src="https://api.dicebear.com/7.x/avataaars/svg?seed=Hussein" alt="Profile">
+        </div>
+    </div>
+</header>
+
+<main class="main-content">
+    <section class="dashboard-welcome blur-reveal" style="padding-bottom:30px;">
+        <h1 style="font-size:clamp(28px,4vw,46px);font-weight:800;margin-bottom:10px;background:linear-gradient(135deg,var(--text-main),var(--primary-color));-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;">Help <span>Desk</span></h1>
+        <p style="color:var(--text-muted);font-size:16px;">Submit a request or track your existing tickets.</p>
+    </section>
+
+    <div class="hd-layout-grid" style="display:grid;grid-template-columns:1fr 1.2fr;gap:30px;padding:0 5vw 80px;max-width:1200px;margin:0 auto;">
+
+        <!-- Left: Submit Form -->
+        <div>
+            <div class="stat-card" style="padding:32px;border-radius:20px;">
+                <h2 style="font-size:20px;font-weight:800;margin-bottom:24px;color:var(--text-main);">New Request</h2>
+
+                <!-- Category Cards -->
+                <div style="margin-bottom:24px;">
+                    <label style="font-size:12px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:12px;display:block;">Category</label>
+                    <div class="hd-cat-grid" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;" id="catGrid">
+                        <div class="hd-cat blur-reveal" data-cat="tuition" onclick="selectCat(this)">
+                            <div style="font-size:22px;margin-bottom:6px;">💰</div>
+                            <div style="font-size:13px;font-weight:700;">Tuition & Fees</div>
+                        </div>
+                        <div class="hd-cat blur-reveal" data-cat="schedules" onclick="selectCat(this)" style="transition-delay:.05s">
+                            <div style="font-size:22px;margin-bottom:6px;">📅</div>
+                            <div style="font-size:13px;font-weight:700;">Schedules</div>
+                        </div>
+                        <div class="hd-cat blur-reveal" data-cat="documents" onclick="selectCat(this)" style="transition-delay:.1s">
+                            <div style="font-size:22px;margin-bottom:6px;">📋</div>
+                            <div style="font-size:13px;font-weight:700;">Documents</div>
+                        </div>
+                        <div class="hd-cat blur-reveal" data-cat="technical" onclick="selectCat(this)" style="transition-delay:.15s">
+                            <div style="font-size:22px;margin-bottom:6px;">⚙️</div>
+                            <div style="font-size:13px;font-weight:700;">Technical</div>
+                        </div>
+                        <div class="hd-cat blur-reveal" data-cat="other" onclick="selectCat(this)" style="transition-delay:.2s;grid-column:1/-1;">
+                            <div style="font-size:22px;margin-bottom:6px;">📌</div>
+                            <div style="font-size:13px;font-weight:700;">Other</div>
+                        </div>
+                    </div>
+                    <input type="hidden" id="selectedCat" value="">
+                </div>
+
+                <!-- Priority -->
+                <div class="input-group" style="margin-bottom:20px;position:static;">
+                    <label style="position:static!important;transform:none!important;font-size:12px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:1px;display:block;margin-bottom:8px;">Priority</label>
+                    <select id="hdPriority" style="width:100%;padding:12px 16px;background:var(--glass-bg);border:1px solid var(--glass-border);border-radius:12px;color:var(--text-main);font-size:14px;outline:none;cursor:pointer;">
+                        <option value="low">Low – General Inquiry</option>
+                        <option value="medium" selected>Medium – Needs Attention</option>
+                        <option value="high">High – Urgent</option>
+                    </select>
+                </div>
+
+                <!-- Subject -->
+                <div class="input-group" style="margin-bottom:20px;position:static;">
+                    <label style="position:static!important;transform:none!important;font-size:12px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:1px;display:block;margin-bottom:8px;">Subject</label>
+                    <input type="text" id="hdSubject" placeholder="Briefly describe your issue" style="width:100%;padding:12px 16px;background:var(--glass-bg);border:1px solid var(--glass-border);border-radius:12px;color:var(--text-main);font-size:14px;outline:none;transition:border-color .3s;box-sizing:border-box;" />
+                </div>
+
+                <!-- Description -->
+                <div class="input-group" style="margin-bottom:24px;position:static;">
+                    <label style="position:static!important;transform:none!important;font-size:12px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:1px;display:block;margin-bottom:8px;">Description</label>
+                    <textarea id="hdDesc" rows="4" placeholder="Provide details about your issue…" style="width:100%;padding:12px 16px;background:var(--glass-bg);border:1px solid var(--glass-border);border-radius:12px;color:var(--text-main);font-size:14px;outline:none;resize:vertical;font-family:'Inter',sans-serif;transition:border-color .3s;box-sizing:border-box;"></textarea>
+                </div>
+
+                <button class="btn-primary" id="hdSubmitBtn" onclick="submitTicket()" style="width:100%;padding:15px;border-radius:14px;font-size:15px;">
+                    Submit Ticket
+                </button>
+            </div>
+        </div>
+
+        <!-- Right: My Tickets -->
+        <div>
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;">
+                <h2 style="font-size:20px;font-weight:800;color:var(--text-main);">My Tickets</h2>
+                <div style="display:flex;gap:8px;" id="ticketFilters">
+                    <button class="feed-tab active hd-filter" data-filter="all" onclick="filterTickets(this)">All</button>
+                    <button class="feed-tab hd-filter" data-filter="pending" onclick="filterTickets(this)">Pending</button>
+                    <button class="feed-tab hd-filter" data-filter="responded" onclick="filterTickets(this)">Responded</button>
+                    <button class="feed-tab hd-filter" data-filter="resolved" onclick="filterTickets(this)">Resolved</button>
+                </div>
+            </div>
+            <div id="myTickets" style="display:flex;flex-direction:column;gap:14px;"></div>
+            <div id="noTickets" style="display:none;text-align:center;padding:50px 20px;color:var(--text-muted);">No tickets in this category.</div>
+        </div>
+    </div>
+</main>
+
+<style>
+.hd-cat {
+    padding:16px 12px;
+    text-align:center;
+    background:var(--glass-bg);
+    border:2px solid var(--glass-border);
+    border-radius:14px;
+    cursor:pointer;
+    transition:all .25s;
+    color:var(--text-main);
+}
+.hd-cat:hover { border-color:rgba(var(--primary-rgb),.5); transform:translateY(-2px); }
+.hd-cat.selected { border-color:var(--primary-color); background:rgba(var(--primary-rgb),.1); }
+
+.hd-ticket-card {
+    background:var(--glass-bg);
+    backdrop-filter:blur(12px);
+    border:1px solid var(--glass-border);
+    border-radius:16px;
+    padding:18px 20px;
+    cursor:pointer;
+    transition:all .25s;
+    border-left:4px solid var(--glass-border);
+}
+.hd-ticket-card:hover { transform:translateX(6px); border-color:var(--primary-color); box-shadow:0 8px 24px rgba(0,0,0,.15); }
+.hd-ticket-card.status-pending { border-left-color:#f6b93b; }
+.hd-ticket-card.status-responded { border-left-color:var(--primary-color); }
+.hd-ticket-card.status-resolved { border-left-color:#2ecc71; }
+
+.hd-status-chip {
+    display:inline-flex;align-items:center;gap:5px;
+    padding:3px 10px;border-radius:20px;
+    font-size:10px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;
+}
+.chip-pending { background:rgba(246,185,59,.15);color:#f6b93b;border:1px solid rgba(246,185,59,.3); }
+.chip-responded { background:rgba(var(--primary-rgb),.15);color:var(--primary-color);border:1px solid rgba(var(--primary-rgb),.3); }
+.chip-resolved { background:rgba(46,204,113,.15);color:#2ecc71;border:1px solid rgba(46,204,113,.3); }
+
+.cat-chip {
+    padding:3px 10px;border-radius:20px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;
+    background:rgba(var(--primary-rgb),.12);color:var(--primary-color);border:1px solid rgba(var(--primary-rgb),.2);
+}
+.priority-high { color:#ff4757; }
+.priority-medium { color:#f6b93b; }
+.priority-low { color:#2ecc71; }
+</style>
+
+<footer id="contact" class="spacious-glass-footer">
+    <div class="footer-main-content">
+        <div class="footer-brand-area">
+            <h2 class="footer-logo-large"><span class="logo-uni">uni</span><span class="logo-flow">flow</span></h2>
+            <p class="footer-slogan">Secure academic communication.</p>
+        </div>
+        <div class="footer-links-area">
+            <a href="support.html" class="spacious-link">Support</a>
+            <a href="privacy.html" class="spacious-link">Privacy</a>
+            <a href="terms.html" class="spacious-link">Terms</a>
+        </div>
+    </div>
+    <div class="footer-bottom-bar"><p>&copy; 2026 The 7 Builders. All rights reserved.</p></div>
+</footer>
+
+<div id="toast-container"></div>
+<button id="scrollTopBtn" class="scroll-top-btn" title="Scroll to Top" aria-label="Scroll to Top"><svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
+
+<nav class="mobile-bottom-nav" aria-label="Mobile Navigation">
+    <a href="student-dashboard.html" class="mb-nav-item" aria-label="Home">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1v-9.5z"/></svg>
+        <span>Home</span>
+    </a>
+    <a href="drop-chat.html" class="mb-nav-item" aria-label="Community">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H9l-5 4v-4H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z"/></svg>
+        <span>Community</span>
+    </a>
+    <a href="helpdesk.html" class="mb-nav-item active" aria-label="Help Desk">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a8 8 0 0 1 8 8v3a3 3 0 0 1-3 3h-1a4 4 0 0 1-8 0H7a3 3 0 0 1-3-3v-3a8 8 0 0 1 8-8zM10 19a2 2 0 0 0 4 0h-4z"/></svg>
+        <span>Help</span>
+    </a>
+    <a href="my-chats.html" class="mb-nav-item" aria-label="My Chats">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5A8.5 8.5 0 0 1 12.5 20H6l-3 2v-5.5A8.5 8.5 0 1 1 21 11.5z"/></svg>
+        <span>Chats</span>
+    </a>
+    <a href="history.html" class="mb-nav-item" aria-label="History">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 3a9 9 0 1 0 8.95 10H20a7 7 0 1 1-2.05-4.95L15 11h7V4l-2.62 2.62A8.97 8.97 0 0 0 13 3z"/></svg>
+        <span>History</span>
+    </a>
+</nav>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" defer></script>
+<script src="script.js" defer></script>
+<script src="enhancements.js" defer></script>
+<script>
+const CAT_LABELS = { tuition:'Tuition & Fees', schedules:'Schedules', documents:'Documents', technical:'Technical', other:'Other' };
+const CAT_ICONS  = { tuition:'💰', schedules:'📅', documents:'📋', technical:'⚙️', other:'📌' };
+let currentFilter = 'all';
+let currentTicketId = null;
+
+document.addEventListener('DOMContentLoaded', () => {
+    const user = DB.getCurrentUser();
+    if (user && user.profilePic) {
+        const av = document.getElementById('hd-avatar');
+        if (av) av.src = user.profilePic;
+    }
+    renderTickets();
+    // Focus effects
+    ['hdSubject','hdDesc'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) {
+            el.addEventListener('focus', () => el.style.borderColor = 'var(--primary-color)');
+            el.addEventListener('blur', () => el.style.borderColor = 'var(--glass-border)');
+        }
+    });
+});
+
+function selectCat(el) {
+    document.querySelectorAll('.hd-cat').forEach(c => c.classList.remove('selected'));
+    el.classList.add('selected');
+    document.getElementById('selectedCat').value = el.dataset.cat;
+}
+
+function submitTicket() {
+    const cat = document.getElementById('selectedCat').value;
+    const priority = document.getElementById('hdPriority').value;
+    const subject = document.getElementById('hdSubject').value.trim();
+    const desc = document.getElementById('hdDesc').value.trim();
+    if (!cat) { if (window.ufToast) window.ufToast('Please select a category.', 'error', 2000); return; }
+    if (!subject) { if (window.ufToast) window.ufToast('Please enter a subject.', 'error', 2000); return; }
+    if (!desc) { if (window.ufToast) window.ufToast('Please describe your issue.', 'error', 2000); return; }
+    const user = DB.getCurrentUser();
+    const studentId = (user && user.id) ? user.id : '#UNI-GUEST';
+    DB.createTicket(studentId, cat, subject, desc, priority);
+    if (window.ufToast) window.ufToast('Ticket submitted successfully!', 'success', 3000);
+    document.getElementById('hdSubject').value = '';
+    document.getElementById('hdDesc').value = '';
+    document.getElementById('selectedCat').value = '';
+    document.querySelectorAll('.hd-cat').forEach(c => c.classList.remove('selected'));
+    renderTickets();
+}
+
+function filterTickets(btn) {
+    document.querySelectorAll('.hd-filter').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    currentFilter = btn.dataset.filter;
+    renderTickets();
+}
+
+function renderTickets() {
+    const user = DB.getCurrentUser();
+    const studentId = (user && user.id) ? user.id : '#UNI-GUEST';
+    let tickets = DB.getTicketsForStudent(studentId);
+    // Show all seed tickets for demo
+    if (tickets.length === 0) tickets = DB.getAllTickets().slice(0,5);
+    if (currentFilter !== 'all') tickets = tickets.filter(t => t.status === currentFilter);
+    const cont = document.getElementById('myTickets');
+    const noT = document.getElementById('noTickets');
+    cont.innerHTML = '';
+    if (tickets.length === 0) { noT.style.display = 'block'; return; }
+    noT.style.display = 'none';
+    tickets.forEach(t => {
+        const card = document.createElement('div');
+        card.className = `hd-ticket-card status-${t.status}`;
+        card.onclick = () => openTicket(t);
+        const priColor = t.priority === 'high' ? '#ff4757' : t.priority === 'medium' ? '#f6b93b' : '#2ecc71';
+        card.innerHTML = `
+            <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:10px;">
+                <div>
+                    <div style="font-size:15px;font-weight:700;color:var(--text-main);margin-bottom:6px;">${escHtml(t.subject)}</div>
+                    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                        <span class="cat-chip">${CAT_ICONS[t.category]||''} ${CAT_LABELS[t.category]||t.category}</span>
+                        <span class="hd-status-chip chip-${t.status}">${t.status}</span>
+                    </div>
+                </div>
+                <div style="text-align:right;flex-shrink:0;">
+                    <div style="font-size:11px;color:var(--text-muted);">${t.createdAt}</div>
+                    <div style="font-size:11px;font-weight:700;color:${priColor};margin-top:4px;text-transform:uppercase;">${t.priority}</div>
+                </div>
+            </div>
+            <div style="font-size:13px;color:var(--text-muted);overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;">${escHtml(t.description)}</div>
+        `;
+        cont.appendChild(card);
+    });
+}
+
+function openTicket(t) {
+    currentTicketId = t.id;
+    document.getElementById('tModalSubject').textContent = t.subject;
+    const meta = document.getElementById('tModalMeta');
+    meta.innerHTML = `
+        <span class="cat-chip">${CAT_ICONS[t.category]||''} ${CAT_LABELS[t.category]||t.category}</span>
+        <span class="hd-status-chip chip-${t.status}">${t.status}</span>
+        <span style="font-size:12px;color:var(--text-muted);">Submitted: ${t.createdAt}</span>
+    `;
+
+    const threadContainer = document.getElementById('tModalThread');
+    threadContainer.innerHTML = '';
+
+    const fullThread = [
+        { senderRole: 'student', text: t.description, date: t.createdAt, timestamp: '' }
+    ];
+    if (t.thread && t.thread.length > 0) {
+        fullThread.push(...t.thread);
+    } else if (t.response) {
+        fullThread.push({ senderRole: 'admin', text: t.response, date: t.updatedAt, timestamp: '' });
+    }
+
+    fullThread.forEach(msg => {
+        const isStudent = msg.senderRole === 'student';
+        const align = isStudent ? 'flex-end' : 'flex-start';
+        const bg = isStudent ? 'var(--primary-color)' : 'rgba(var(--primary-rgb),.08)';
+        const color = isStudent ? '#fff' : 'var(--text-main)';
+        const border = isStudent ? 'none' : '1px solid rgba(var(--primary-rgb),.2)';
+        const label = isStudent ? 'You' : 'Student Affairs';
+        const timeStr = msg.timestamp ? `${msg.date} ${msg.timestamp}` : msg.date;
+
+        threadContainer.innerHTML += `
+            <div style="display:flex; flex-direction:column; align-items:${align}; width:100%;">
+                <div style="font-size:11px; font-weight:700; color:var(--text-muted); margin-bottom:4px;">${label} • ${timeStr}</div>
+                <div style="background:${bg}; color:${color}; border:${border}; border-radius:12px; padding:12px 16px; font-size:14px; max-width:85%; line-height:1.5;">
+                    ${escHtml(msg.text)}
+                </div>
+            </div>
+        `;
+    });
+
+    // Scroll to bottom
+    setTimeout(() => { threadContainer.scrollTop = threadContainer.scrollHeight; }, 10);
+
+    const replyBox = document.getElementById('tModalReplyBox');
+    if (t.status !== 'resolved') {
+        replyBox.style.display = 'block';
+    } else {
+        replyBox.style.display = 'none';
+    }
+
+    document.getElementById('ticketModal').classList.add('active');
+}
+
+function submitTicketReply() {
+    const input = document.getElementById('tReplyInput');
+    const text = input.value.trim();
+    if (!text) {
+        if (window.ufToast) window.ufToast('Please enter a reply.', 'error', 2000);
+        return;
+    }
+    if (!currentTicketId) return;
+
+    const updatedTicket = DB.replyToTicket(currentTicketId, 'student', text);
+    if (updatedTicket) {
+        input.value = '';
+        renderTickets();
+        openTicket(updatedTicket);
+    }
+}
+
+function markTicketResolved() {
+    if (!currentTicketId) return;
+    const updatedTicket = DB.resolveTicket(currentTicketId);
+    if (updatedTicket) {
+        if (window.ufToast) window.ufToast('Ticket marked as resolved.', 'success', 3000);
+        renderTickets();
+        openTicket(updatedTicket);
+    }
+}
+
+window.closeTicketModal = function() { document.getElementById('ticketModal').classList.remove('active'); };
+function escHtml(t) { const d=document.createElement('div');d.appendChild(document.createTextNode(t));return d.innerHTML; }
+</script>
+</body>
+</html>

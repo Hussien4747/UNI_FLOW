@@ -1,0 +1,1379 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="description" content="Uni-Flow Drop Chat – Anonymous student community chatroom." />
+<title>Drop Chat – uniflow</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css" />
+<script src="db.js"></script>
+<script>
+  // Apply theme before paint to prevent flash
+  (function() {
+    const t = localStorage.getItem('theme') || 'dark';
+    document.documentElement.setAttribute('data-theme', t);
+  })();
+</script>
+<style>
+/* ================================================================
+   DROPCHAT — "GLACY" GLASSMORPHISM SYSTEM
+   Full dual-mode: Dark (space glass) / Light (frosted milk)
+================================================================ */
+
+/* ── Design Tokens ──────────────────────────────────────────── */
+:root {
+  /* Dark Mode Glacy Tokens */
+  --dc-bg-body:        #060810;
+  --dc-bg-glow-1:      rgba(56, 100, 255, 0.08);
+  --dc-bg-glow-2:      rgba(100, 200, 255, 0.05);
+
+  /* Glass surfaces */
+  --dc-glass-surface:  rgba(14, 18, 30, 0.65);
+  --dc-glass-sidebar:  rgba(10, 14, 24, 0.75);
+  --dc-glass-card:     rgba(255, 255, 255, 0.04);
+  --dc-glass-rules:    rgba(255, 71, 87, 0.06);
+  --dc-glass-input:    rgba(255, 255, 255, 0.05);
+  --dc-glass-input-focus: rgba(99, 179, 237, 0.1);
+
+  /* Borders (the "light refraction" highlights) */
+  --dc-border-outer:   rgba(255, 255, 255, 0.08);
+  --dc-border-inner:   rgba(99, 179, 237, 0.15);
+  --dc-border-card:    rgba(255, 255, 255, 0.06);
+  --dc-border-rules:   rgba(255, 71, 87, 0.18);
+
+  /* Shadows */
+  --dc-shadow-panel:   0 32px 80px rgba(0, 0, 0, 0.9), 0 0 0 1px rgba(255,255,255,0.04);
+  --dc-shadow-card:    0 4px 20px rgba(0, 0, 0, 0.4);
+  --dc-shadow-bubble:  0 2px 12px rgba(0, 0, 0, 0.3);
+  --dc-shadow-input:   0 -1px 0 0 rgba(99,179,237,0.08) inset;
+  --dc-glow-accent:    0 0 20px rgba(99, 179, 237, 0.12);
+
+  /* Text */
+  --dc-text-primary:   #f0f4ff;
+  --dc-text-secondary: #8b9ab5;
+  --dc-text-muted:     #4a5568;
+  --dc-text-label:     rgba(99, 179, 237, 0.7);
+
+  /* Accents */
+  --dc-accent:         #63b3ed;
+  --dc-accent-glow:    rgba(99, 179, 237, 0.25);
+  --dc-green:          #4ecca3;
+  --dc-green-glow:     rgba(78, 204, 163, 0.3);
+
+  /* Bubble — MY messages */
+  --dc-bubble-mine-bg: linear-gradient(145deg, #2b6cb0, #2c5282);
+  --dc-bubble-mine-border: rgba(99,179,237,0.35);
+  --dc-bubble-mine-color: #e8f4fd;
+
+  /* Bubble — OTHERS */
+  --dc-bubble-other-bg: rgba(255, 255, 255, 0.055);
+  --dc-bubble-other-border: rgba(255, 255, 255, 0.09);
+  --dc-bubble-other-color: #dde6f5;
+
+  /* Nav buttons */
+  --dc-nav-color:      #6b7fa0;
+  --dc-nav-hover-bg:   rgba(99, 179, 237, 0.08);
+  --dc-nav-hover-color: #c8dff5;
+
+  /* System chip */
+  --dc-chip-bg:        rgba(255, 255, 255, 0.04);
+  --dc-chip-color:     #4a5568;
+  --dc-chip-border:    rgba(255,255,255,0.06);
+
+  /* Section label */
+  --dc-section-label:  rgba(99, 179, 237, 0.5);
+}
+
+[data-theme="light"] {
+  /* Light Mode Glacy Tokens */
+  --dc-bg-body:        #e8edf6;
+  --dc-bg-glow-1:      rgba(200, 220, 255, 0.6);
+  --dc-bg-glow-2:      rgba(255, 210, 230, 0.4);
+
+  --dc-glass-surface:  rgba(255, 255, 255, 0.55);
+  --dc-glass-sidebar:  rgba(245, 248, 255, 0.70);
+  --dc-glass-card:     rgba(255, 255, 255, 0.45);
+  --dc-glass-rules:    rgba(255, 100, 120, 0.06);
+  --dc-glass-input:    rgba(255, 255, 255, 0.6);
+  --dc-glass-input-focus: rgba(100, 150, 240, 0.12);
+
+  --dc-border-outer:   rgba(160, 190, 230, 0.4);
+  --dc-border-inner:   rgba(100, 150, 240, 0.2);
+  --dc-border-card:    rgba(180, 200, 235, 0.4);
+  --dc-border-rules:   rgba(220, 100, 110, 0.25);
+
+  --dc-shadow-panel:   0 24px 60px rgba(100, 130, 200, 0.18), 0 0 0 1px rgba(255,255,255,0.7);
+  --dc-shadow-card:    0 4px 16px rgba(100, 130, 200, 0.12);
+  --dc-shadow-bubble:  0 2px 8px rgba(100, 130, 200, 0.12);
+  --dc-shadow-input:   0 -1px 0 0 rgba(100,150,240,0.1) inset;
+  --dc-glow-accent:    0 0 16px rgba(100, 150, 240, 0.08);
+
+  --dc-text-primary:   #1a2340;
+  --dc-text-secondary: #4a5a7a;
+  --dc-text-muted:     #8a9ab5;
+  --dc-text-label:     #6080b0;
+
+  --dc-accent:         #4a7fcb;
+  --dc-accent-glow:    rgba(74, 127, 203, 0.2);
+  --dc-green:          #28a870;
+  --dc-green-glow:     rgba(40, 168, 112, 0.25);
+
+  --dc-bubble-mine-bg: linear-gradient(145deg, #3a6bc8, #2952a3);
+  --dc-bubble-mine-border: rgba(74, 127, 203, 0.4);
+  --dc-bubble-mine-color: #ffffff;
+
+  --dc-bubble-other-bg: rgba(255, 255, 255, 0.7);
+  --dc-bubble-other-border: rgba(160, 190, 230, 0.5);
+  --dc-bubble-other-color: #1a2340;
+
+  --dc-nav-color:      #5a6a8a;
+  --dc-nav-hover-bg:   rgba(74, 127, 203, 0.08);
+  --dc-nav-hover-color: #2952a3;
+
+  --dc-chip-bg:        rgba(74, 127, 203, 0.06);
+  --dc-chip-color:     #7a90b0;
+  --dc-chip-border:    rgba(74, 127, 203, 0.12);
+
+  --dc-section-label:  rgba(74, 127, 203, 0.6);
+}
+
+/* ── Body & Background ─────────────────────────────────────── */
+body.dc-body {
+  background-color: var(--dc-bg-body) !important;
+  background-image:
+    radial-gradient(ellipse 80% 60% at 15% 20%, var(--dc-bg-glow-1), transparent),
+    radial-gradient(ellipse 60% 80% at 85% 80%, var(--dc-bg-glow-2), transparent) !important;
+  background-size: 100% 100% !important;
+  min-height: 100dvh;
+  animation: none !important;
+}
+
+/*
+  BUG 1 FIX — Z-INDEX STACKING CONTEXT
+  ============================================================
+  #liquid-ether-container and #particle-network-canvas are
+  position:fixed elements injected by script.js / style.css.
+  They were floating above the chat UI with no explicit z-index.
+  Pinning them to z-index:-1 sends them to the bottom layer,
+  behind every normal-flow element.
+*/
+#liquid-ether-container {
+  opacity: 0.15;
+  position: fixed !important;   /* must be fixed to cover viewport */
+  inset: 0;
+  z-index: -1 !important;       /* bottom-most layer — behind everything */
+  pointer-events: none;
+}
+#particle-network-canvas {
+  opacity: 0.12;
+  position: fixed !important;
+  inset: 0;
+  z-index: -1 !important;       /* same: behind all UI */
+  pointer-events: none;
+}
+
+/* ── Layout wrapper ─────────────────────────────────────────── */
+.dc-layout {
+  display: flex;
+  flex-direction: row;
+  height: 90vh;
+  max-width: 1240px;
+  margin: 5vh auto;
+  border-radius: 24px;
+  overflow: hidden;
+  background: var(--dc-glass-surface);
+  backdrop-filter: blur(24px) saturate(1.4);
+  -webkit-backdrop-filter: blur(24px) saturate(1.4);
+  box-shadow: var(--dc-shadow-panel);
+  border: 1px solid var(--dc-border-outer);
+  position: relative;
+  z-index: 10;   /* sit firmly above the fixed background layers */
+}
+.dc-layout::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 24px;
+  background: linear-gradient(160deg, rgba(255,255,255,0.07) 0%, transparent 40%, transparent 60%, rgba(255,255,255,0.03) 100%);
+  pointer-events: none;
+  z-index: 0;   /* inside layout — behind sidebar & chat children */
+}
+
+/* ── SIDEBAR — z-index:2 so it paints above ::before overlay ── */
+.dc-sidebar {
+  width: 278px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--dc-glass-sidebar);
+  backdrop-filter: blur(28px);
+  border-right: 1px solid var(--dc-border-inner);
+  position: relative;
+  z-index: 2;   /* above dc-layout::before (z-index:0) */
+}
+
+/* Sidebar top glass highlight */
+.dc-sidebar::after {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.15), transparent);
+  pointer-events: none;
+}
+
+/* Identity card */
+.dc-identity {
+  padding: 28px 22px 22px;
+  border-bottom: 1px solid var(--dc-border-card);
+}
+
+/* ── TASK 1: Circular Student Avatar ──────────────────────── */
+.student-avatar {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;           /* perfect circle */
+  object-fit: cover;            /* crop without distortion */
+  flex-shrink: 0;
+  display: block;
+  /* Glassy ring: thin white inner + colored outer */
+  box-shadow:
+    0 0 0 2px rgba(255, 255, 255, 0.18),
+    0 0 0 4px rgba(99, 179, 237, 0.22),
+    0 4px 14px rgba(0, 0, 0, 0.35);
+  transition: box-shadow 0.25s ease, transform 0.2s ease;
+}
+.student-avatar:hover {
+  transform: scale(1.06);
+  box-shadow:
+    0 0 0 2px rgba(255, 255, 255, 0.28),
+    0 0 0 4px rgba(99, 179, 237, 0.45),
+    0 6px 18px rgba(0, 0, 0, 0.45);
+}
+[data-theme="light"] .student-avatar {
+  box-shadow:
+    0 0 0 2px rgba(255, 255, 255, 0.9),
+    0 0 0 4px rgba(74, 127, 203, 0.28),
+    0 4px 12px rgba(100, 130, 200, 0.2);
+}
+
+/* Input-area avatar: slightly smaller, rounded square -> circle */
+.dc-input-avatar {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex-shrink: 0;
+  display: block;
+  box-shadow: 0 0 0 2px rgba(99, 179, 237, 0.25), 0 2px 8px rgba(0,0,0,0.25);
+  transition: transform 0.2s;
+}
+.dc-input-avatar:hover { transform: scale(1.05); }
+
+/* Legacy fallback — kept for JS-generated nick-dot if image 404s */
+.dc-avatar {
+  width: 46px;
+  height: 46px;
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+  font-weight: 800;
+  color: #fff;
+  flex-shrink: 0;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.3), 0 0 0 2px rgba(255,255,255,0.12);
+}
+.dc-identity-name {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--dc-text-primary);
+  line-height: 1.2;
+}
+.dc-identity-sub {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--dc-text-label);
+  letter-spacing: 0.5px;
+  margin-top: 3px;
+}
+
+/* Live status section */
+.dc-live-section {
+  padding: 18px 22px;
+  border-bottom: 1px solid var(--dc-border-card);
+}
+.dc-section-label {
+  font-size: 9px;
+  font-weight: 700;
+  color: var(--dc-section-label);
+  text-transform: uppercase;
+  letter-spacing: 1.5px;
+  margin-bottom: 10px;
+}
+.dc-live-indicator {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.dc-live-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--dc-green);
+  box-shadow: 0 0 10px var(--dc-green-glow);
+  flex-shrink: 0;
+  animation: dc-pulse 1.8s ease-in-out infinite;
+}
+@keyframes dc-pulse {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.35); opacity: 0.7; }
+}
+.dc-live-text {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--dc-text-secondary);
+}
+.dc-live-text strong {
+  color: var(--dc-text-primary);
+  font-weight: 700;
+}
+
+/* Rules card */
+.dc-rules-card {
+  margin: 0 16px 14px;
+  padding: 14px 16px;
+  background: var(--dc-glass-rules);
+  border: 1px solid var(--dc-border-rules);
+  border-radius: 14px;
+  font-size: 12px;
+  color: var(--dc-text-secondary);
+  line-height: 1.65;
+  backdrop-filter: blur(6px);
+}
+.dc-rules-title {
+  font-size: 9px;
+  font-weight: 700;
+  color: rgba(255, 90, 100, 0.8);
+  text-transform: uppercase;
+  letter-spacing: 1.5px;
+  margin-bottom: 8px;
+}
+[data-theme="light"] .dc-rules-title { color: rgba(200, 50, 70, 0.75); }
+
+/* Nav buttons */
+.dc-nav {
+  margin-top: auto;
+  padding: 18px 14px;
+  border-top: 1px solid var(--dc-border-card);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.dc-nav-btn {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 11px 16px;
+  border-radius: 12px;
+  color: var(--dc-nav-color);
+  text-decoration: none;
+  font-size: 13px;
+  font-weight: 600;
+  transition: all 0.2s ease;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  letter-spacing: 0.2px;
+}
+.dc-nav-btn:hover {
+  background: var(--dc-nav-hover-bg);
+  color: var(--dc-nav-hover-color);
+  border: none;
+  transform: translateX(3px);
+}
+.dc-nav-btn svg {
+  opacity: 0.7;
+  transition: opacity 0.2s;
+}
+.dc-nav-btn:hover svg { opacity: 1; }
+
+/* Theme toggle in sidebar */
+.dc-theme-row {
+  padding: 14px 22px 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+/* ── CHAT COLUMN — z-index:2 same level as sidebar ─────────── */
+.dc-chat-col {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  position: relative;
+  z-index: 2;   /* above ::before overlay, below modals */
+}
+
+/* ── TASK 2: Chat header — Back button removed ─────────────
+   Header is now a clean two-part flex row:
+   [Room info (flex:1)]  ···  [LIVE badge]
+   No nested .dc-header-left wrapper needed.
+─────────────────────────────────────────────────────────── */
+.dc-header {
+  padding: 18px 28px;
+  border-bottom: 1px solid var(--dc-border-card);
+  display: flex;
+  align-items: center;
+  justify-content: space-between; /* room title left, LIVE badge right */
+  gap: 12px;
+  background: rgba(255,255,255,0.02);
+  flex-shrink: 0;
+}
+[data-theme="light"] .dc-header { background: rgba(255,255,255,0.15); }
+
+/* Room info block (left side) */
+.dc-header-info {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0; /* prevent text overflow from blowing layout */
+}
+/* .dc-back-btn removed — back navigation lives in sidebar Dashboard link */
+
+.dc-room-title {
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--dc-text-primary);
+  margin: 0;
+}
+.dc-room-sub {
+  font-size: 11px;
+  color: var(--dc-text-secondary);
+  margin-top: 2px;
+}
+.dc-live-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  border-radius: 20px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  background: rgba(78, 204, 163, 0.12);
+  border: 1px solid rgba(78, 204, 163, 0.3);
+  color: var(--dc-green);
+  text-transform: uppercase;
+  box-shadow: 0 0 12px var(--dc-green-glow);
+}
+[data-theme="light"] .dc-live-badge {
+  background: rgba(40, 168, 112, 0.08);
+  border-color: rgba(40,168,112,0.25);
+  box-shadow: none;
+}
+.dc-live-badge-dot {
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: var(--dc-green);
+  animation: dc-pulse 1.8s infinite;
+}
+
+/* Messages area */
+.dc-messages {
+  flex: 1;
+  padding: 28px 32px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+/* Custom scrollbar */
+.dc-messages::-webkit-scrollbar { width: 5px; }
+.dc-messages::-webkit-scrollbar-track { background: transparent; }
+.dc-messages::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.08); border-radius: 10px; }
+.dc-messages::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.15); }
+[data-theme="light"] .dc-messages::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.08); }
+
+/* System chip */
+.dc-system-chip {
+  text-align: center;
+  margin-bottom: 8px;
+}
+.dc-system-chip span {
+  display: inline-block;
+  font-size: 10px;
+  color: var(--dc-chip-color);
+  background: var(--dc-chip-bg);
+  border: 1px solid var(--dc-chip-border);
+  padding: 5px 16px;
+  border-radius: 20px;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  font-weight: 500;
+}
+
+/* Message rows */
+.dc-msg-row {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+}
+.dc-msg-row.mine { align-items: flex-end; }
+.dc-msg-row.theirs { align-items: flex-start; }
+
+.dc-msg-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+  font-size: 11px;
+}
+.dc-msg-row.mine .dc-msg-meta { flex-direction: row-reverse; }
+
+.dc-msg-nick {
+  font-weight: 700;
+  font-size: 12px;
+}
+.dc-msg-time {
+  color: var(--dc-text-muted);
+  font-size: 10px;
+}
+
+.dc-msg-bubble-wrap {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+.dc-msg-row.mine .dc-msg-bubble-wrap { flex-direction: row-reverse; }
+
+.dc-msg-bubble {
+  padding: 13px 18px;
+  font-size: 14px;
+  line-height: 1.55;
+  max-width: 580px;
+  word-break: break-word;
+  box-shadow: var(--dc-shadow-bubble);
+  transition: transform 0.15s;
+}
+.dc-msg-bubble:hover { transform: translateY(-1px); }
+
+/* MY bubble */
+.dc-msg-row.mine .dc-msg-bubble {
+  background: var(--dc-bubble-mine-bg);
+  color: var(--dc-bubble-mine-color);
+  border-radius: 18px 18px 4px 18px;
+  border: 1px solid var(--dc-bubble-mine-border);
+}
+/* OTHERS' bubble */
+.dc-msg-row.theirs .dc-msg-bubble {
+  background: var(--dc-bubble-other-bg);
+  color: var(--dc-bubble-other-color);
+  border-radius: 18px 18px 18px 4px;
+  border: 1px solid var(--dc-bubble-other-border);
+  backdrop-filter: blur(8px);
+}
+
+/* Report button (hover-reveal) */
+.dc-report-btn {
+  opacity: 0;
+  transition: opacity 0.2s, background 0.2s;
+  background: rgba(255, 71, 87, 0.08);
+  color: #ff5566;
+  border: 1px solid rgba(255, 71, 87, 0.2);
+  width: 30px; height: 30px;
+  border-radius: 50%;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.dc-msg-row:hover .dc-report-btn { opacity: 1; }
+.dc-report-btn:hover {
+  background: #ff4757;
+  color: #fff;
+  border-color: #ff4757;
+  box-shadow: 0 0 12px rgba(255,71,87,0.4);
+}
+
+/* ── INPUT AREA ─────────────────────────────────────────────── */
+.dc-input-area {
+  padding: 20px 28px 24px;
+  border-top: 1px solid var(--dc-border-card);
+  background: rgba(0,0,0,0.08);
+  flex-shrink: 0;
+}
+[data-theme="light"] .dc-input-area { background: rgba(255,255,255,0.12); }
+
+.dc-input-pill {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  background: var(--dc-glass-input);
+  border: 1px solid var(--dc-border-card);
+  border-radius: 16px;
+  padding: 12px 18px;
+  transition: all 0.3s ease;
+  box-shadow: var(--dc-shadow-input);
+  backdrop-filter: blur(12px);
+}
+.dc-input-pill:focus-within {
+  background: var(--dc-glass-input-focus);
+  border-color: var(--dc-border-inner);
+  box-shadow: 0 0 0 3px var(--dc-accent-glow), var(--dc-shadow-input);
+}
+.dc-input-nick-dot {
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  font-weight: 800;
+  color: #fff;
+  flex-shrink: 0;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+}
+.dc-text-input {
+  flex: 1;
+  background: transparent;
+  border: none;
+  color: var(--dc-text-primary);
+  font-size: 14px;
+  font-family: 'Inter', sans-serif;
+  font-weight: 400;
+  outline: none;
+  padding: 2px 0;
+  min-width: 0;
+}
+.dc-text-input::placeholder {
+  color: var(--dc-text-muted);
+  font-weight: 400;
+}
+.dc-send-btn {
+  background: transparent;
+  border: none;
+  color: var(--dc-text-muted);
+  cursor: pointer;
+  padding: 6px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s;
+  flex-shrink: 0;
+}
+.dc-send-btn:hover {
+  color: var(--dc-accent);
+  background: var(--dc-accent-glow);
+  box-shadow: 0 0 12px var(--dc-accent-glow);
+}
+
+/* ── REPORT MODAL (theme-aware) ─────────────────────────────── */
+.dc-reason-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  border: 1px solid var(--dc-border-card);
+  border-radius: 12px;
+  cursor: pointer;
+  font-size: 14px;
+  color: var(--dc-text-primary);
+  transition: all 0.2s;
+}
+.dc-reason-item:hover {
+  border-color: #ff4757;
+  background: rgba(255,71,87,0.06);
+  color: #ff5566;
+}
+.dc-reason-item.selected {
+  border-color: #ff4757;
+  background: rgba(255,71,87,0.1);
+  color: #ff5566;
+}
+
+/* ── RESPONSIVE ─────────────────────────────────────────────── */
+@media (max-width: 768px) {
+  .dc-sidebar { display: none; }
+  .dc-layout { margin: 0; height: 100dvh; border-radius: 0; }
+  .dc-messages { padding: 16px; }
+  .dc-header { padding: 14px 16px; }
+  .dc-input-area { padding: 12px 16px 20px; }
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   REPLY FEATURE — Glacy-matched additions
+   All values derived from existing --dc-* token set.
+═══════════════════════════════════════════════════════════════ */
+
+/* ── Reply Button (hover-reveal, sits beside each bubble) ────── */
+.dc-reply-btn {
+  opacity: 0;
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 1px solid rgba(99, 179, 237, 0.2);
+  background: rgba(99, 179, 237, 0.07);
+  color: var(--dc-accent);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: opacity 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
+}
+.dc-msg-row:hover .dc-reply-btn { opacity: 1; }
+.dc-reply-btn:hover {
+  background: rgba(99, 179, 237, 0.18);
+  box-shadow: 0 0 12px rgba(99, 179, 237, 0.28);
+}
+[data-theme="light"] .dc-reply-btn {
+  border-color: rgba(74, 127, 203, 0.25);
+  background: rgba(74, 127, 203, 0.06);
+  color: var(--dc-accent);
+}
+
+/* ── Reply Preview Strip (above input pill) ──────────────────── */
+#dcReplyPreview {
+  display: none;                   /* toggled to flex by .active    */
+  align-items: center;
+  gap: 12px;
+  padding: 10px 16px;
+  margin-bottom: 10px;
+  border-radius: 13px;
+  background: rgba(99, 179, 237, 0.06);
+  border: 1px solid rgba(99, 179, 237, 0.16);
+  border-left: 3px solid var(--dc-accent);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  animation: dc-rp-in 0.2s ease;
+}
+#dcReplyPreview.active { display: flex; }
+
+@keyframes dc-rp-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to   { opacity: 1; transform: translateY(0);   }
+}
+
+.dc-rp-content { flex: 1; min-width: 0; }
+
+.dc-rp-sender {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--dc-accent);
+  margin-bottom: 2px;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+}
+
+.dc-rp-text {
+  font-size: 13px;
+  color: var(--dc-text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dc-rp-cancel {
+  background: none;
+  border: none;
+  color: var(--dc-text-muted);
+  cursor: pointer;
+  font-size: 15px;
+  line-height: 1;
+  padding: 4px 6px;
+  border-radius: 7px;
+  flex-shrink: 0;
+  transition: color 0.2s, background 0.2s;
+}
+.dc-rp-cancel:hover {
+  color: var(--dc-text-primary);
+  background: rgba(255, 255, 255, 0.06);
+}
+[data-theme="light"] .dc-rp-cancel:hover { background: rgba(0,0,0,0.05); }
+
+/* ── Quoted Block (rendered inside the sent bubble) ──────────── */
+.dc-quoted-block {
+  padding: 8px 12px;
+  margin-bottom: 10px;
+  border-radius: 10px;
+  border-left: 3px solid rgba(99, 179, 237, 0.5);
+  background: rgba(0, 0, 0, 0.18);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+/* Mine bubbles get a lighter tint since they're already dark-blue */
+.dc-msg-row.mine .dc-quoted-block {
+  background: rgba(0, 0, 0, 0.22);
+  border-left-color: rgba(255, 255, 255, 0.38);
+}
+[data-theme="light"] .dc-quoted-block {
+  background: rgba(0, 0, 0, 0.05);
+  border-left-color: rgba(74, 127, 203, 0.45);
+}
+
+.dc-qb-sender {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--dc-accent);
+  margin-bottom: 3px;
+  letter-spacing: 0.4px;
+}
+.dc-msg-row.mine .dc-qb-sender {
+  color: rgba(200, 225, 255, 0.82);
+}
+[data-theme="light"] .dc-qb-sender { color: var(--dc-accent); }
+
+.dc-qb-text {
+  font-size: 12px;
+  color: var(--dc-text-secondary);
+  line-height: 1.4;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.dc-msg-row.mine .dc-qb-text {
+  color: rgba(200, 225, 255, 0.65);
+}
+
+/* ── Reported-state visuals ──────────────────────────────────── */
+.dc-msg-bubble.dc-reported {
+  opacity: 0.48;
+  filter: grayscale(0.35);
+  pointer-events: none;
+}
+.dc-report-btn.reported {
+  opacity: 1 !important;
+  background: rgba(255, 71, 87, 0.14);
+  color: #ff5566;
+  border-color: rgba(255, 71, 87, 0.28);
+  pointer-events: none;
+}
+.dc-reported-stamp {
+  font-size: 10px;
+  color: rgba(255, 71, 87, 0.68);
+  font-weight: 600;
+  letter-spacing: 0.3px;
+  margin-top: 5px;
+  padding-left: 2px;
+  display: block;
+}
+</style>
+<body class="dc-body">
+<div id="liquid-ether-container"></div>
+<canvas id="particle-network-canvas"></canvas>
+
+<!-- Report Modal -->
+<div class="modal-overlay" id="reportModal">
+    <div class="modal-glass" style="max-width:440px; text-align:left;">
+        <button class="close-btn" onclick="closeReportModal()" aria-label="Close">✕</button>
+        <h2 class="modal-title" style="color:#ff4757; font-size:20px; margin-bottom:6px;">Report Message</h2>
+        <p style="font-size:13px; color:var(--dc-text-secondary, #8b9ab5); margin-bottom:20px;">Select the reason for reporting this message.</p>
+        <div id="reportReasons" style="display:flex; flex-direction:column; gap:10px; margin-bottom:24px;">
+            <div class="dc-reason-item" data-val="inappropriate_language">Inappropriate Language</div>
+            <div class="dc-reason-item" data-val="harassment">Harassment or Bullying</div>
+            <div class="dc-reason-item" data-val="academic_dishonesty">Academic Dishonesty</div>
+            <div class="dc-reason-item" data-val="spam">Spam / Irrelevant Content</div>
+        </div>
+        <div style="display:flex; gap:12px;">
+            <button class="btn-secondary" onclick="closeReportModal()" style="flex:1; border-radius:12px; padding:12px;">Cancel</button>
+            <button onclick="submitReport()" style="flex:1; border-radius:12px; padding:12px; background:#ff4757; border:none; color:#fff; font-weight:700; cursor:pointer; font-size:14px;">Submit Report</button>
+        </div>
+    </div>
+</div>
+
+<!-- Main Layout -->
+<main class="dc-layout animate-fade-in">
+
+    <!-- SIDEBAR -->
+    <aside class="dc-sidebar">
+        <!-- Identity card — BUG 2 FIX: circular avatar (reliable URL, no local file) -->
+        <div class="dc-identity">
+            <div style="display:flex; align-items:center; gap:14px;">
+                <!--
+                  Using DiceBear as the avatar source guarantees the image always
+                  loads (no dependency on student-profile.jpg being present).
+                  Swap src to a real photo path once the asset exists on the server.
+                -->
+                <img
+                    alt="Student Profile"
+                    class="student-avatar"
+                    id="sideAvatarImg"
+                />
+                <!-- Hidden fallback — only activated if JS explicitly shows it -->
+                <div id="sideNickDot" class="dc-avatar" style="display:none;"></div>
+                <div>
+                    <div id="sideNickName" class="dc-identity-name">…</div>
+                    <div class="dc-identity-sub">Your Identity · Anonymous</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Live status -->
+        <div class="dc-live-section">
+            <div class="dc-section-label">Live Status</div>
+            <div class="dc-live-indicator">
+                <span class="dc-live-dot"></span>
+                <span class="dc-live-text" id="onlineCountText">— students online</span>
+            </div>
+        </div>
+
+        <!-- Community rules card -->
+        <div style="padding: 0 16px 16px;">
+            <div class="dc-rules-card">
+                <div class="dc-rules-title">Community Rules</div>
+                Maintain respect at all times. No hate speech, personal attacks, or sharing of exam materials. Violations may result in account action.
+            </div>
+        </div>
+
+        <!-- Theme toggle — BUG 3 FIX: unique id="dcThemeToggleBtn" so our
+             listener never conflicts with script.js's generic #themeToggle handler -->
+        <div class="dc-theme-row">
+            <span style="font-size:11px; color:var(--dc-text-muted); font-weight:600; text-transform:uppercase; letter-spacing:1px;">Theme</span>
+            <button
+                id="dcThemeToggleBtn"
+                class="dc-theme-btn"
+                title="Toggle dark / light theme"
+                aria-label="Toggle theme"
+                style="
+                    width:36px; height:36px;
+                    border-radius:50%;
+                    border:1px solid var(--dc-border-inner);
+                    background:var(--dc-glass-card);
+                    backdrop-filter:blur(8px);
+                    cursor:pointer;
+                    display:flex; align-items:center; justify-content:center;
+                    color:var(--dc-accent);
+                    transition:background .2s, border-color .2s, transform .15s;
+                "
+                onmouseover="this.style.transform='scale(1.1)'"
+                onmouseout="this.style.transform='scale(1)'"
+            >
+                <!-- Moon icon (visible in dark mode) -->
+                <svg id="dcMoonIcon" width="16" height="16" viewBox="0 0 24 24"
+                     fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                    <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+                </svg>
+                <!-- Sun icon (visible in light mode) -->
+                <svg id="dcSunIcon"  width="16" height="16" viewBox="0 0 24 24"
+                     fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                     style="display:none;">
+                    <circle cx="12" cy="12" r="5"/>
+                    <line x1="12" y1="1" x2="12" y2="3"/>
+                    <line x1="12" y1="21" x2="12" y2="23"/>
+                    <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/>
+                    <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/>
+                    <line x1="1" y1="12" x2="3" y2="12"/>
+                    <line x1="21" y1="12" x2="23" y2="12"/>
+                </svg>
+            </button>
+        </div>
+
+        <!-- Nav buttons -->
+        <div class="dc-nav">
+            <a href="/student-dashboard.html" class="dc-nav-btn">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+                Dashboard
+            </a>
+            <a href="/helpdesk.html" class="dc-nav-btn">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                Help Desk
+            </a>
+        </div>
+    </aside>
+
+    <!-- CHAT COLUMN -->
+    <div class="dc-chat-col">
+        <!-- Header — TASK 2: Back button removed; clean two-part layout -->
+        <header class="dc-header">
+            <!-- Left: room info only -->
+            <div class="dc-header-info">
+                <h3 class="dc-room-title" id="dcRoomTitle">Batch Room</h3>
+                <div class="dc-room-sub" id="dcRoomSub">Students only &nbsp;·&nbsp; anonymous</div>
+            </div>
+            <!-- Right: LIVE badge -->
+            <div class="dc-live-badge">
+                <span class="dc-live-badge-dot"></span>
+                LIVE
+            </div>
+        </header>
+
+        <!-- Messages -->
+        <div class="dc-messages" id="dcMessages">
+            <div class="dc-system-chip">
+                <span>Welcome to Drop Chat — Be respectful. Stay anonymous.</span>
+            </div>
+        </div>
+
+        <!-- Input area — BUG 2 FIX: reliable avatar, no local file dependency -->
+        <div class="dc-input-area" id="dcInputArea">
+            <!-- ── Reply Preview Strip — anonymity rule: always shows "Anonymous" ── -->
+            <div id="dcReplyPreview">
+                <div class="dc-rp-content">
+                    <div class="dc-rp-sender" id="dcRpSender"></div>
+                    <div class="dc-rp-text"   id="dcRpText"></div>
+                </div>
+                <button class="dc-rp-cancel" id="dcRpCancel" title="Cancel reply">✕</button>
+            </div>
+            <div class="dc-input-pill">
+                <!-- Color-dot fallback (hidden unless JS explicitly activates it) -->
+                <input
+                    type="text"
+                    id="dcInput"
+                    class="dc-text-input"
+                    placeholder="Message the community anonymously…"
+                    autocomplete="off"
+                    maxlength="1000"
+                />
+                <button id="dcSendBtn" class="dc-send-btn" title="Send">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="22" y1="2" x2="11" y2="13"/>
+                        <polygon points="22 2 15 22 11 13 2 9 22 2"/>
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </div>
+</main>
+
+<div id="toast-container"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" defer></script>
+<script src="script.js" defer></script>
+<script>
+(function () {
+    // ── Resolve this student's batch first — everything scopes to it ──────
+    const myBatch = DB.getStudentBatch();
+
+    const currentUser = DB.getCurrentUser();
+    let pic = localStorage.getItem('userProfilePic');
+    if (!pic || pic === 'null' || pic === 'undefined') pic = currentUser && currentUser.profilePic;
+    if (!pic || pic === 'null' || pic === 'undefined') pic = 'https://api.dicebear.com/7.x/thumbs/svg?seed=UniFlowStudent&backgroundColor=2b6cb0&shapeColor=63b3ed';
+    const sideAvatar = document.getElementById('sideAvatarImg');
+    if (sideAvatar && pic) {
+        sideAvatar.src = pic;
+    }
+
+    const myNick = sessionStorage.getItem('dc_nickname') || DB.generateNickname();
+    sessionStorage.setItem('dc_nickname', myNick);
+    const myColor = DB.getNickColor(myNick);
+    let reportTargetId = null;
+    let _dcReplyTo    = null;  // { nick: 'Anonymous', text: string }
+
+    /* ── Attribute-safe escape (handles " inside data attrs) ── */
+    function escAttr(t) {
+        const d = document.createElement('div');
+        d.appendChild(document.createTextNode(t));
+        return d.innerHTML.replace(/"/g, '&quot;');
+    }
+
+    /* ── Open reply preview ───────────────────────────────────────────
+       ANONYMITY RULE: the nick param is ALWAYS overridden to 'Anonymous'.
+       We deliberately ignore whatever msg.nickname is so that no real
+       username is ever displayed in the quote strip or the quoted block.
+    ───────────────────────────────────────────────── */
+    function dcOpenReply(rawText) {
+        _dcReplyTo = { nick: 'Anonymous', text: rawText };
+        document.getElementById('dcRpSender').textContent = 'Replying to Anonymous';
+        document.getElementById('dcRpText').textContent   =
+            rawText.length > 90 ? rawText.slice(0, 90) + '…' : rawText;
+        document.getElementById('dcReplyPreview').classList.add('active');
+        const inp = document.getElementById('dcInput');
+        if (inp) inp.focus();
+        const msgs = document.getElementById('dcMessages');
+        if (msgs) setTimeout(() => { msgs.scrollTop = msgs.scrollHeight; }, 60);
+    }
+
+    function dcCancelReply() {
+        _dcReplyTo = null;
+        document.getElementById('dcReplyPreview').classList.remove('active');
+    }
+
+    /* ── Called by the reply button's onclick ────────────────────────────
+       We read the text from data-msg-text (set during renderMessages) so
+       we always get the clean original text, never the quoted-block prefix.
+       The ANONYMITY RULE is enforced here: dcOpenReply never receives a
+       real nickname — only the original bubble text is forwarded.
+    ───────────────────────────────────────────────── */
+    window.dcHandleReply = function(btn) {
+        const wrap   = btn.closest('.dc-msg-bubble-wrap');
+        const bubble = wrap && wrap.querySelector('.dc-msg-bubble');
+        const raw    = bubble ? (bubble.dataset.msgText || bubble.textContent.trim()) : '';
+        dcOpenReply(raw);
+    };
+
+    /* ================================================================
+       BUG 3 FIX — THEME TOGGLE
+       ================================================================
+       Problem: the old listener used id="themeToggle" which conflicts
+       with script.js (loaded defer, same id). Whichever registered last
+       silently stomped the other listener.
+
+       Fix:
+         1. New button id="dcThemeToggleBtn" is unique — no conflict.
+         2. applyTheme() is defined BEFORE DOMContentLoaded so it can be
+            called from the icon-sync helper too.
+         3. We bind the click handler via addEventListener on the button
+            directly after the full page is painted (window.load fallback
+            ensures script.js has already run and released any shared state).
+       ================================================================ */
+
+    function applyTheme(theme, animate) {
+        const doc  = document.documentElement;
+        const body = document.body;
+
+        if (animate) {
+            body.style.transition = 'background-color 220ms ease, background-image 220ms ease';
+            doc.style.transition  = 'color 220ms ease';
+            setTimeout(function() {
+                body.style.transition = '';
+                doc.style.transition  = '';
+            }, 260);
+        }
+
+        /* Core toggle: data-theme drives ALL Glacy CSS variables */
+        doc.setAttribute('data-theme', theme);
+
+        /* Keep legacy body classes in sync for style.css selectors */
+        body.classList.toggle('dc-dark',  theme === 'dark');
+        body.classList.toggle('dc-light', theme === 'light');
+
+        /* Swap moon ↔ sun icon to match current mode */
+        var moon = document.getElementById('dcMoonIcon');
+        var sun  = document.getElementById('dcSunIcon');
+        if (moon && sun) {
+            moon.style.display = theme === 'dark'  ? 'block' : 'none';
+            sun.style.display  = theme === 'light' ? 'block' : 'none';
+        }
+
+        /* Persist to localStorage — survives page reload */
+        localStorage.setItem('theme',    theme);
+        localStorage.setItem('dc_theme', theme);
+    }
+
+    function initTheme() {
+        var saved = localStorage.getItem('dc_theme')
+                 || localStorage.getItem('theme')
+                 || 'dark';
+        applyTheme(saved, false);  /* no animation on first paint */
+    }
+
+    /* Bind ONCE — guard prevents double registration when both
+       DOMContentLoaded and window.load fire (both are kept in case
+       script.js defers longer than expected on slow connections). */
+    var _toggleBound = false;
+    function bindThemeToggle() {
+        if (_toggleBound) return;   // already bound — skip
+        var btn = document.getElementById('dcThemeToggleBtn');
+        if (!btn) return;
+        btn.addEventListener('click', function() {
+            var current = document.documentElement.getAttribute('data-theme') || 'dark';
+            applyTheme(current === 'dark' ? 'light' : 'dark', true);
+        });
+        _toggleBound = true;        // mark as bound — no duplicates
+    }
+    document.addEventListener('DOMContentLoaded', bindThemeToggle);
+    window.addEventListener('load', bindThemeToggle);   /* fallback only */
+
+    document.addEventListener('DOMContentLoaded', function() {
+        /* Init theme immediately (anti-flash guard already ran in <head>) */
+        initTheme();
+
+        // ── Avatar fallback: sync color dot if image 404s ──────
+        ['sideNickDot'].forEach(id => {
+            const el = document.getElementById(id);
+            if (el) { el.style.background = myColor; el.textContent = myNick[0].toUpperCase(); }
+        });
+        const snn = document.getElementById('sideNickName');
+        if (snn) snn.textContent = myNick;
+
+        // ── Online simulation ───────────────────────────────────
+        const SIMULATED = ['CrystalFox42', 'SolarHawk17', 'PhantomWolf89', 'ArcticStorm55', 'EmberRaven33', 'NeonEagle28'];
+        const allOnline = [...new Set([...SIMULATED, myNick])];
+        const oct = document.getElementById('onlineCountText');
+        if (oct) oct.innerHTML = `<strong>${allOnline.length}</strong> anonymous students online`;
+
+        // ── Render initial messages ─────────────────────────────
+        renderMessages();
+
+        // ── Set room title to batch ──────────────────────────────
+        const titleEl = document.getElementById('dcRoomTitle');
+        const subEl   = document.getElementById('dcRoomSub');
+        if (titleEl) titleEl.textContent = `Class of ${myBatch} — Community`;
+        if (subEl)   subEl.textContent   = `Batch ${myBatch} · Students only · anonymous`;
+
+        // ── Update system chip to reflect batch ──────────────────
+        const chip = document.querySelector('.dc-system-chip span');
+        if (chip) chip.textContent = `Welcome, Batch ${myBatch} — Be respectful. Stay anonymous.`;
+
+        // ── Update input placeholder with batch hint ─────────────
+        const inp = document.getElementById('dcInput');
+        if (inp) inp.placeholder = `Message your Batch ${myBatch} community anonymously…`;
+
+        // ── Report item click ───────────────────────────────────
+        document.querySelectorAll('.dc-reason-item').forEach(item => {
+            item.addEventListener('click', () => {
+                document.querySelectorAll('.dc-reason-item').forEach(i => i.classList.remove('selected'));
+                item.classList.add('selected');
+            });
+        });
+        // (theme toggle is bound separately above via bindThemeToggle)
+
+        // ── Reply preview — cancel button ──
+        const dcRpCancelBtn = document.getElementById('dcRpCancel');
+        if (dcRpCancelBtn) dcRpCancelBtn.addEventListener('click', dcCancelReply);
+    });
+
+    function renderMessages() {
+        const msgs = DB.getDropChatMessages(myBatch, 80);
+        const container = document.getElementById('dcMessages');
+        const existing = new Set([...container.querySelectorAll('[data-mid]')].map(e => e.dataset.mid));
+
+        msgs.forEach(msg => {
+            if (existing.has(msg.id)) return;
+            const isMine = msg.nickname === myNick;
+
+            const row = document.createElement('div');
+            row.dataset.mid = msg.id;
+            row.className = `dc-msg-row ${isMine ? 'mine' : 'theirs'} animate-fade-in`;
+
+            const nickColor = isMine ? 'var(--dc-text-secondary)' : msg.color;
+            const nickLabel = isMine ? 'You' : msg.nickname;
+
+            /* ── Report button (theirs only) ── */
+            const reportBtn = !isMine
+                ? `<button class="dc-report-btn" onclick="openReport('${msg.id}')" title="Report this message">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/>
+                        <line x1="4" y1="22" x2="4" y2="15"/>
+                    </svg>
+                  </button>`
+                : '';
+
+            /* ── Reply button (all messages) ────────────────────────────────
+               For "theirs" (flex-direction:row): placed BEFORE bubble → left side.
+               For "mine"  (flex-direction:row-reverse): placed BEFORE bubble →
+               visually appears on the RIGHT after row-reverse kicks in.
+               ANONYMITY: the onclick calls dcHandleReply(this) which reads
+               only the raw bubble text, never the nickname. ──────────── */
+            const replyBtn =
+                `<button class="dc-reply-btn" onclick="window.dcHandleReply(this)" title="Reply to this message">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                         stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                        <polyline points="9 17 4 12 9 7"/>
+                        <path d="M20 18v-2a4 4 0 0 0-4-4H4"/>
+                    </svg>
+                </button>`;
+
+            row.innerHTML = `
+                <div class="dc-msg-meta">
+                    <span class="dc-msg-nick" style="color:${nickColor};">${escHtml(nickLabel)}</span>
+                    <span class="dc-msg-time">${msg.timestamp}</span>
+                </div>
+                <div class="dc-msg-bubble-wrap">
+                    ${replyBtn}
+                    <div class="dc-msg-bubble" data-msg-text="${escAttr(msg.text)}">${escHtml(msg.text)}</div>
+                    ${reportBtn}
+                </div>
+            `;
+            container.appendChild(row);
+        });
+        container.scrollTop = container.scrollHeight;
+    }
+
+    function sendMsg() {
+        const inp  = document.getElementById('dcInput');
+        const text = inp.value.trim();
+        if (!text) return;
+
+        const snap = _dcReplyTo;           // capture before any clearing
+        DB.sendDropChatMessage(text, myBatch);
+        inp.value = '';
+        renderMessages();
+
+        /* ── Inject quoted block into the last rendered "mine" message ─────
+           renderMessages() just appended the new message row to the DOM.
+           We find it and prepend the .dc-quoted-block inside its bubble.
+           This keeps the DB untouched while giving full visual context.
+        ─────────────────────────────────────────────────────────── */
+        if (snap) {
+            const container = document.getElementById('dcMessages');
+            const mineRows  = container.querySelectorAll('.dc-msg-row.mine');
+            const lastMine  = mineRows[mineRows.length - 1];
+            if (lastMine) {
+                const bubble = lastMine.querySelector('.dc-msg-bubble');
+                if (bubble && !bubble.querySelector('.dc-quoted-block')) {
+                    const qb = document.createElement('div');
+                    qb.className = 'dc-quoted-block';
+                    qb.innerHTML =
+                        `<div class="dc-qb-sender">${escHtml(snap.nick)}</div>` +
+                        `<div class="dc-qb-text">${escHtml(snap.text.length > 70 ? snap.text.slice(0, 70) + '…' : snap.text)}</div>`;
+                    bubble.insertBefore(qb, bubble.firstChild);
+                }
+            }
+            dcCancelReply();
+        }
+    }
+
+    document.getElementById('dcSendBtn')?.addEventListener('click', sendMsg);
+    document.getElementById('dcInput')?.addEventListener('keypress', e => {
+        if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMsg(); }
+    });
+
+    window.openReport = function (id) {
+        reportTargetId = id;
+        document.querySelectorAll('.dc-reason-item').forEach(i => i.classList.remove('selected'));
+        document.getElementById('reportModal').classList.add('active');
+    };
+    window.closeReportModal = function () {
+        document.getElementById('reportModal').classList.remove('active');
+        reportTargetId = null;
+    };
+    window.submitReport = function () {
+        const sel = document.querySelector('.dc-reason-item.selected');
+        if (!sel) { if (window.ufToast) window.ufToast('Please select a reason first.', 'error', 2000); return; }
+        DB.reportMessage(myNick, reportTargetId, sel.dataset.val, 'Drop Chat report flagged by community member', '');
+
+        /* ── Mark the bubble visually as reported ─────────────────── */
+        if (reportTargetId) {
+            const row = document.querySelector(`[data-mid="${reportTargetId}"]`);
+            if (row) {
+                /* 1. Tint the bubble */
+                const bubble = row.querySelector('.dc-msg-bubble');
+                if (bubble) bubble.classList.add('dc-reported');
+
+                /* 2. Fill the flag icon + lock it visible */
+                const btn = row.querySelector('.dc-report-btn');
+                if (btn) btn.classList.add('reported');
+
+                /* 3. Append "Reported" micro-stamp below the bubble-wrap */
+                const wrap = row.querySelector('.dc-msg-bubble-wrap');
+                if (wrap && !wrap.querySelector('.dc-reported-stamp')) {
+                    const stamp = document.createElement('span');
+                    stamp.className = 'dc-reported-stamp';
+                    stamp.textContent = '⚑ Reported to Student Affairs';
+                    wrap.after(stamp);
+                }
+            }
+        }
+
+        closeReportModal();
+        if (window.ufToast) window.ufToast('⚑ Report submitted — Student Affairs will review this message.', 'success', 4000);
+    };
+
+    function escHtml(t) {
+        const d = document.createElement('div');
+        d.appendChild(document.createTextNode(t));
+        return d.innerHTML;
+    }
+})();
+</script>
+</body>
+</html>

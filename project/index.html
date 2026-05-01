@@ -1,0 +1,208 @@
+ <!DOCTYPE html>
+    <html lang="en" data-theme="light">
+    <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="uniflow – The Academic Hub. Communicate anonymously with faculty. Ask academic questions and get direct answers from doctors and professors." />
+    <title>uniflow - The Academic Hub</title>
+    <link rel="stylesheet" href="style.css" />
+    <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
+    </head>
+    <body>
+    
+    <div id="liquid-ether-container"></div>
+    <canvas id="particle-network-canvas"></canvas>
+
+    <header class="top-header">
+        <div class="logo"><span class="uni">uni</span><span class="flow">flow</span></div>
+        <nav class="nav-wrapper">
+        <div class="sliding-indicator"></div>
+        <a href="#home" class="nav-item active">Home</a>
+        <a href="#services" class="nav-item">Services</a>
+        <a href="#about" class="nav-item">About</a>
+        <a href="#contact" class="nav-item">Contact</a>
+        </nav>
+        <div class="header-actions">
+        <button id="themeToggle" class="theme-toggle-btn" title="Toggle Theme" aria-label="Toggle Theme">
+            <svg class="sun-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>
+            <svg class="moon-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
+        </button>
+        </div>
+    </header>
+
+    <main class="main-content">
+        
+        <section id="home" class="section hero-section">
+        <div class="hero-content">
+            <h1 class="welcome-text blur-reveal">Welcome to <span class="uni" >uni</span >flow<br>The Academic Hub</h1>
+            <p class="site-description blur-reveal" style="transition-delay: 0.2s;">Communicate with complete anonymity. Discuss academic and research topics freely without revealing your student identity.</p>
+            <button class="get-started-btn blur-reveal" id="getStartedBtn" style="transition-delay: 0.4s;">Get Started</button>
+        </div>
+        <!-- <div class="scroll-icon blur-reveal" style="transition-delay: 0.6s;"><div class="mouse-icon"><div class="mouse-wheel"></div></div><span>SCROLL</span></div> -->
+        </section>
+
+        <section id="services" class="section services-section">
+        <h2 class="section-title blur-reveal">Our <span>Services</span></h2>
+        <p class="section-subtitle blur-reveal">A curated set of high-impact features designed to make your academic journey secure, fast, and unforgettable.</p>
+        <div class="services-grid">
+            <div class="spotlight-card blur-reveal"><div class="card-icon"></div><h3>Secret Identity</h3><p>Total anonymity for students to ask questions and discuss ideas freely without worry or embarrassment.</p><span class="card-tag">PRIVACY</span></div>
+            <div class="spotlight-card blur-reveal" style="transition-delay: 0.1s;"><div class="card-icon"></div><h3>AI Agent</h3><p>A smart AI assistant that analyzes your queries and routes them to the appropriate department instantly.</p><span class="card-tag">TECHNOLOGY</span></div>
+            <div class="spotlight-card blur-reveal" style="transition-delay: 0.2s;"><div class="card-icon"></div><h3>High Performance</h3><p>Ultra-fast performance and robust infrastructure ensuring a seamless, real-time communication experience.</p><span class="card-tag">ENGINEERING</span></div>
+            <div class="spotlight-card blur-reveal" style="transition-delay: 0.3s;"><div class="card-icon"></div><h3>Direct Responses</h3><p>Get direct, reliable answers from doctors and faculty members in a professional academic environment.</p><span class="card-tag">ACADEMIC</span></div>
+        </div>
+        </section>
+
+        <section id="about" class="section about-section">
+        <h2 class="section-title blur-reveal">Meet the <span>Builders</span></h2>
+        <p class="section-subtitle blur-reveal">Seven developers who live at the intersection of art, code, and mathematics.</p>
+        
+        <div class="scroll-stack-container">
+            <div class="profile-card blur-reveal">
+            <div class="profile-img" style="background-image: url('hussein.jpg');"></div>
+            <div class="profile-info">
+                <h3>Hussein Gamal</h3><span class="role">Front-End Engineer</span>
+                <p>Translating complex design systems into robust, interactive, and lightning-fast web experiences for both students and faculty.</p>
+            </div>
+            </div>
+            
+            <div class="profile-card blur-reveal">
+            <div class="profile-img" style="background-image: url('hassan.jpg');"></div>
+            <div class="profile-info">
+                <h3>Hassan</h3><span class="role">WebGL & Motion</span>
+                <p>Transforming ideas into pixel-perfect interfaces with engaging fluid animations and an immersive journey.</p>
+            </div>
+            </div>
+            
+
+            <div class="profile-card blur-reveal">
+            <div class="profile-img" style="background-image: url('hady.jpg');"></div>
+            <div class="profile-info">
+                <h3>Hady</h3><span class="role">AI Specialist</span>
+                <p>Training our AI Agent to accurately route student inquiries to the right faculty members instantly.</p>
+            </div>
+            </div>
+            
+            
+            <div class="profile-card blur-reveal">
+            <div class="profile-img" style="background-image: url('mahmoud.jpg');"></div>
+            <div class="profile-info">
+                <h3>Mahmoud</h3><span class="role">Security Architect</span>
+                <p>Building the secure architecture that ensures every anonymous interaction feels natural, fast, and completely safe.</p>
+            </div>
+            </div>
+            
+            <div class="profile-card blur-reveal">
+            <div class="profile-img" style="background-image: url('sabra.jpg');"></div>
+            <div class="profile-info">
+                <h3>Sabra</h3><span class="role">UI/UX Designer</span>
+                <p>Crafting intuitive and accessible interfaces that bridge the gap between complex technology and human empathy.</p>
+            </div>
+            </div>
+            
+            <div class="profile-card blur-reveal">
+            <div class="profile-img" style="background-image: url('saif.jpg');"></div>
+            <div class="profile-info">
+                <h3>Saif</h3><span class="role">قهوجي</span>
+                <p>Analyzing platform metrics to optimize response times and improve the overall academic experience.</p>
+            </div>
+            </div>
+            
+            <div class="profile-card blur-reveal">
+            <div class="profile-img" style="background-image: url('7fnawo.jpg');"></div>
+            <div class="profile-info">
+                <h3>7fnawo</h3><span class="role">Backend Developer</span>
+                <p>Building the robust database infrastructure that handles thousands of anonymous queries daily securely.</p>
+            </div>
+            </div>
+        </div>
+        </section>
+<footer id="contact"  class="spacious-glass-footer">
+    <div class="footer-main-content">
+        
+        <div class="footer-brand-area">
+            <h2 class="footer-logo-large">
+                <span class="logo-uni">uni</span><span class="logo-flow">flow</span>
+            </h2>
+            <p class="footer-slogan">Secure academic communication.</p>
+        </div>
+
+        <div class="footer-links-area">
+            <a href="support.html" class="spacious-link">Support</a>
+            <a href="privacy.html" class="spacious-link">Privacy</a>
+            <a href="terms.html" class="spacious-link">Terms</a>
+        </div>
+
+    </div>
+
+    <div class="footer-bottom-bar">
+        <p>&copy; 2026 The 7 Builders. All rights reserved.</p>
+    </div>
+</footer>
+    </main>
+
+    <nav class="mobile-bottom-nav" aria-label="Mobile Navigation">
+        <a href="#home" class="mb-nav-item active" aria-label="Home">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1v-9.5z"/></svg>
+            <span>Home</span>
+        </a>
+        <a href="#services" class="mb-nav-item" aria-label="Services">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>
+            <span>Services</span>
+        </a>
+        <a href="#about" class="mb-nav-item" aria-label="About">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2zm1 15h-2v-6h2zm0-8h-2V7h2z"/></svg>
+            <span>About</span>
+        </a>
+        <a href="#contact" class="mb-nav-item" aria-label="Contact">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 5h20v14H2zm2 2v.5l8 5 8-5V7l-8 5z"/></svg>
+            <span>Contact</span>
+        </a>
+        <a href="login.html" class="mb-nav-item" aria-label="Login">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 17l1.41-1.41L8.83 13H20v-2H8.83l2.58-2.59L10 7l-5 5zm-6 12h16a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v4h2V5h16v14H4v-4H2v4a2 2 0 0 0 2 2z"/></svg>
+            <span>Login</span>
+        </a>
+    </nav>
+
+    <div class="modal-overlay" id="roleModal">
+        <div class="modal-glass" style="max-width:440px;">
+        <button class="close-btn" id="closeRoleModal" aria-label="Close">✕</button>
+        <h2 class="modal-title">Continue As</h2>
+        <div class="role-options">
+            <button class="role-btn" onclick="selectRole('student')"><span class="role-icon"></span><span>Student</span></button>
+            <button class="role-btn" onclick="selectRole('doctor')"><span class="role-icon"></span><span>Doctor / Professor</span></button>
+        </div>
+        <div style="margin-top:16px;padding-top:16px;border-top:1px solid var(--glass-border);">
+            <p style="text-align:center;font-size:12px;color:var(--text-muted);font-weight:600;text-transform:uppercase;letter-spacing:1px;margin-bottom:12px;">Administration</p>
+            <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;">
+                <button class="role-btn" style="flex-direction:column;gap:6px;padding:14px 8px;font-size:12px;" onclick="goAdmin('student_affairs')">
+                    <span style="font-size:20px;">🛡️</span><span>Student Affairs</span>
+                </button>
+                <button class="role-btn" style="flex-direction:column;gap:6px;padding:14px 8px;font-size:12px;" onclick="goAdmin('vice_dean')">
+                    <span style="font-size:20px;">📋</span><span>Vice Dean</span>
+                </button>
+                <button class="role-btn" style="flex-direction:column;gap:6px;padding:14px 8px;font-size:12px;" onclick="goAdmin('dean')">
+                    <span style="font-size:20px;">🏛️</span><span>Dean</span>
+                </button>
+            </div>
+        </div>
+        </div>
+    </div>
+    
+    <button id="scrollTopBtn" class="scroll-top-btn" title="Scroll to Top" aria-label="Scroll to Top"><svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" defer></script>
+    <script src="https://cdn.jsdelivr.net/gh/studio-freight/lenis@1.0.19/bundled/lenis.min.js" defer></script>
+    <script src="script.js" defer></script>
+    <script src="enhancements.js" defer></script>
+    <script>
+    function selectRole(role) {
+        localStorage.setItem('userRole', role);
+        window.location.href = 'login.html';
+    }
+    function goAdmin(adminRole) {
+        window.location.href = `login.html?role=${adminRole}`;
+    }
+    </script>
+<div id="toast-container"></div>
+    </body>
+    </html>

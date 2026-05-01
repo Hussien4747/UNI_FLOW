@@ -1,0 +1,1265 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Your doctor profile on uniflow — manage your info, stats, and schedule." />
+    <title>My Profile - uniflow</title>
+    <link rel="stylesheet" href="style.css" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="db.js"></script>
+    <script>
+        // Apply theme before paint to avoid flash
+        let _t = localStorage.getItem('theme') || 'light';
+        document.documentElement.setAttribute('data-theme', _t);
+    </script>
+    <style>
+        /* ── Doctor Own Profile Page ─────────────────────────── */
+        .my-profile-body {
+            font-family: 'Inter', system-ui, sans-serif;
+        }
+
+        .my-profile-wrapper {
+            position: relative;
+            z-index: 10;
+            min-height: 100dvh;
+            padding: 100px 5vw 80px;
+            display: flex;
+            align-items: flex-start;
+            justify-content: center;
+        }
+
+        .my-profile-grid {
+            width: 100%;
+            max-width: 1050px;
+            display: grid;
+            grid-template-columns: 300px 1fr;
+            gap: 28px;
+            align-items: start;
+        }
+
+        /* ── LEFT COLUMN ── */
+        .mypro-left {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .mypro-id-card {
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid var(--glass-border);
+            border-radius: 24px;
+            padding: 36px 28px;
+            text-align: center;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.2);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .mypro-id-card::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            height: 100px;
+            background: linear-gradient(135deg, rgba(var(--primary-rgb),.18), rgba(var(--secondary-rgb),.18));
+            border-radius: 24px 24px 60% 60%;
+            pointer-events: none;
+        }
+
+        .mypro-avatar-ring {
+            position: relative;
+            width: 110px;
+            height: 110px;
+            margin: 0 auto 18px;
+            z-index: 2;
+        }
+
+        .mypro-avatar-ring::before {
+            content: '';
+            position: absolute;
+            inset: -4px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, rgba(var(--primary-rgb),1), rgba(var(--secondary-rgb),.8));
+            z-index: 0;
+        }
+
+        .mypro-avatar-ring img {
+            position: relative;
+            z-index: 1;
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 3px solid var(--glass-bg);
+        }
+
+        .mypro-verified-badge {
+            position: absolute;
+            bottom: 4px; right: 4px;
+            width: 26px; height: 26px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #2ecc71, #1abc9c);
+            border: 2px solid var(--glass-bg);
+            display: flex; align-items: center; justify-content: center;
+            z-index: 3;
+            box-shadow: 0 2px 8px rgba(46,204,113,.4);
+        }
+
+        .mypro-verified-badge svg {
+            width: 12px; height: 12px;
+            stroke: #fff; stroke-width: 3;
+            fill: none; stroke-linecap: round; stroke-linejoin: round;
+        }
+
+        .mypro-name {
+            font-size: 22px;
+            font-weight: 800;
+            color: var(--text-main);
+            margin-bottom: 6px;
+            line-height: 1.2;
+            position: relative;
+            z-index: 2;
+        }
+
+        .mypro-dept {
+            display: inline-block;
+            font-size: 12px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--primary-color);
+            background: rgba(var(--primary-rgb), .12);
+            border: 1px solid rgba(var(--primary-rgb), .25);
+            border-radius: 20px;
+            padding: 4px 14px;
+            margin-bottom: 20px;
+            position: relative;
+            z-index: 2;
+        }
+
+        .mypro-email-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 13px;
+            color: var(--text-muted);
+            margin-bottom: 24px;
+            justify-content: center;
+            word-break: break-all;
+            position: relative;
+            z-index: 2;
+        }
+
+        .mypro-email-row svg {
+            width: 14px; height: 14px;
+            flex-shrink: 0;
+            stroke: var(--primary-color);
+            fill: none; stroke-width: 2;
+            stroke-linecap: round; stroke-linejoin: round;
+        }
+
+        /* Stats row */
+        .mypro-stats-row {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            border-top: 1px solid var(--glass-border);
+            padding-top: 20px;
+            gap: 0;
+            position: relative;
+            z-index: 2;
+        }
+
+        .mypro-stat {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            padding: 0 10px;
+        }
+
+        .mypro-stat + .mypro-stat {
+            border-left: 1px solid var(--glass-border);
+        }
+
+        .mypro-stat-number {
+            font-size: 26px;
+            font-weight: 800;
+            background: linear-gradient(135deg, var(--primary-color), rgba(var(--secondary-rgb), 1));
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .mypro-stat-label {
+            font-size: 10px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: .7px;
+            color: var(--text-muted);
+        }
+
+        /* Action buttons */
+        .mypro-actions {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .mypro-btn {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 14px 20px;
+            border-radius: 16px;
+            font-size: 14px;
+            font-weight: 700;
+            cursor: pointer;
+            border: none;
+            outline: none;
+            transition: all 0.3s ease;
+        }
+
+        .mypro-btn svg {
+            width: 16px; height: 16px;
+            stroke: currentColor; fill: none;
+            stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;
+        }
+
+        .mypro-btn-primary {
+            background: linear-gradient(135deg, var(--secondary-color), var(--primary-color));
+            color: #fff;
+            box-shadow: 0 6px 20px rgba(var(--primary-rgb), .3);
+        }
+
+        .mypro-btn-primary:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 28px rgba(var(--primary-rgb), .45);
+        }
+
+        .mypro-btn-outline {
+            background: transparent;
+            color: var(--text-muted);
+            border: 1px solid var(--glass-border);
+        }
+
+        .mypro-btn-outline:hover {
+            background: var(--glass-hover);
+            border-color: var(--primary-color);
+            color: var(--text-main);
+            transform: translateY(-2px);
+        }
+
+        .mypro-btn-danger {
+            background: rgba(71, 181, 255, 0.08);
+            border: 1px solid rgba(71, 151, 255, 0.25);
+            color: #476fff;
+        }
+
+        .mypro-btn-danger:hover {
+            background: #476fff;
+            color: #fff;
+            border-color: #476fff;
+            transform: translateY(-2px);
+            box-shadow: 0 8px 22px rgba(71, 157, 255, 0.35);
+        }
+
+        /* ── RIGHT COLUMN ── */
+        .mypro-right {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .mypro-section-card {
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid var(--glass-border);
+            border-radius: 24px;
+            padding: 28px 30px;
+            box-shadow: 0 10px 35px rgba(0,0,0,.12);
+        }
+
+        .mypro-section-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 20px;
+        }
+
+        .mypro-section-title {
+            font-size: 16px;
+            font-weight: 700;
+            color: var(--text-main);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .mypro-section-title .title-icon {
+            width: 32px; height: 32px;
+            border-radius: 10px;
+            background: rgba(var(--primary-rgb), .12);
+            border: 1px solid rgba(var(--primary-rgb), .2);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 15px;
+        }
+
+        .mypro-edit-link {
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--primary-color);
+            cursor: pointer;
+            background: none;
+            border: none;
+            outline: none;
+            padding: 6px 12px;
+            border-radius: 20px;
+            transition: background .2s, transform .2s;
+        }
+
+        .mypro-edit-link:hover {
+            background: rgba(var(--primary-rgb), .12);
+            transform: scale(1.04);
+        }
+
+        /* Bio text */
+        .mypro-bio-text {
+            font-size: 15px;
+            color: var(--text-muted);
+            line-height: 1.7;
+        }
+
+        /* Details grid */
+        .mypro-details-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 14px;
+        }
+
+        .mypro-detail-item {
+            background: rgba(0,0,0,.06);
+            border: 1px solid var(--glass-border);
+            border-radius: 14px;
+            padding: 16px 18px;
+        }
+
+        [data-theme="light"] .mypro-detail-item {
+            background: rgba(255,255,255,.5);
+        }
+
+        .mypro-detail-label {
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: .7px;
+            color: var(--primary-color);
+            margin-bottom: 6px;
+        }
+
+        .mypro-detail-value {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--text-main);
+            line-height: 1.4;
+        }
+
+        /* Tags */
+        .mypro-tags-wrap {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            min-height: 36px;
+        }
+
+        .mypro-tag {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 12px;
+            font-weight: 700;
+            padding: 6px 14px;
+            border-radius: 20px;
+            background: rgba(var(--primary-rgb), .12);
+            border: 1px solid rgba(var(--primary-rgb), .25);
+            color: var(--primary-color);
+            letter-spacing: .3px;
+            transition: transform .2s, box-shadow .2s;
+        }
+
+        .mypro-tag:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(var(--primary-rgb),.2); }
+
+        /* Schedule */
+        .mypro-schedule-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .mypro-schedule-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 14px 16px;
+            background: rgba(0,0,0,.05);
+            border: 1px solid var(--glass-border);
+            border-radius: 14px;
+            transition: border-color .3s;
+        }
+
+        [data-theme="light"] .mypro-schedule-item {
+            background: rgba(255,255,255,.5);
+        }
+
+        .mypro-schedule-item:hover { border-color: rgba(var(--primary-rgb),.4); }
+
+        .mypro-schedule-day {
+            font-size: 14px;
+            font-weight: 700;
+            color: var(--text-main);
+        }
+
+        .mypro-schedule-time {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--primary-color);
+            background: rgba(var(--primary-rgb),.1);
+            padding: 4px 12px;
+            border-radius: 20px;
+        }
+
+        /* Response time strip */
+        .mypro-response-strip {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 18px 20px;
+            background: rgba(46,204,113,.08);
+            border: 1px solid rgba(46,204,113,.25);
+            border-radius: 16px;
+        }
+
+        .mypro-response-icon {
+            width: 38px; height: 38px;
+            border-radius: 50%;
+            background: rgba(46,204,113,.15);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 18px;
+            flex-shrink: 0;
+        }
+
+        .mypro-response-text {
+            flex: 1;
+        }
+
+        .mypro-response-text strong {
+            display: block;
+            font-size: 14px;
+            font-weight: 700;
+            color: #2ecc71;
+        }
+
+        .mypro-response-text span {
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+
+        /* ── EDIT MODAL ── */
+        .edit-modal-overlay {
+            position: fixed; inset: 0;
+            background: rgba(0,0,0,.65);
+            backdrop-filter: blur(10px);
+            display: flex; align-items: flex-end;
+            justify-content: center;
+            z-index: 3000;
+            opacity: 0; pointer-events: none;
+            transition: opacity .3s ease;
+            padding: 0;
+        }
+
+        .edit-modal-overlay.open {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .edit-modal-sheet {
+            background: var(--glass-bg);
+            backdrop-filter: blur(24px);
+            -webkit-backdrop-filter: blur(24px);
+            border: 1px solid var(--glass-border);
+            border-radius: 28px 28px 0 0;
+            padding: 36px 36px 48px;
+            width: 100%;
+            max-width: 640px;
+            box-shadow: 0 -20px 60px rgba(0,0,0,.35);
+            transform: translateY(60px);
+            transition: transform .4s cubic-bezier(.4,0,.2,1);
+        }
+
+        .edit-modal-overlay.open .edit-modal-sheet {
+            transform: translateY(0);
+        }
+
+        .edit-modal-sheet h3 {
+            font-size: 22px;
+            font-weight: 800;
+            color: var(--text-main);
+            margin-bottom: 28px;
+        }
+
+        .edit-field {
+            margin-bottom: 22px;
+        }
+
+        .edit-field label {
+            display: block;
+            font-size: 12px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: .7px;
+            color: var(--text-muted);
+            margin-bottom: 8px;
+        }
+
+        .edit-field input,
+        .edit-field textarea {
+            width: 100%;
+            padding: 14px 16px;
+            font-family: 'Inter', system-ui, sans-serif;
+            font-size: 14px;
+            background: rgba(0,0,0,.08);
+            border: 1px solid var(--glass-border);
+            border-radius: 14px;
+            color: var(--text-main);
+            outline: none;
+            transition: border-color .3s, box-shadow .3s;
+            resize: vertical;
+        }
+
+        [data-theme="light"] .edit-field input,
+        [data-theme="light"] .edit-field textarea {
+            background: rgba(255,255,255,.7);
+        }
+
+        .edit-field input:focus,
+        .edit-field textarea:focus {
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 3px rgba(var(--primary-rgb), .15);
+        }
+
+        .edit-field textarea { min-height: 100px; }
+
+        .edit-modal-actions {
+            display: flex;
+            gap: 12px;
+            margin-top: 10px;
+        }
+
+        .close-edit-modal {
+            position: absolute;
+            top: 20px; right: 20px;
+            width: 34px; height: 34px;
+            border-radius: 50%;
+            background: rgba(255,255,255,.08);
+            border: 1px solid var(--glass-border);
+            color: var(--text-main);
+            font-size: 18px;
+            cursor: pointer;
+            display: flex; align-items: center; justify-content: center;
+            transition: background .2s;
+        }
+
+        .close-edit-modal:hover { background: rgba(255,255,255,.15); }
+
+        /* ── RESPONSIVE ── */
+        @media (max-width: 860px) {
+            .my-profile-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .mypro-left {
+                flex-direction: row;
+                flex-wrap: wrap;
+            }
+
+            .mypro-id-card {
+                flex: 1 1 100%;
+            }
+
+            .mypro-actions {
+                flex-direction: row;
+                flex: 1 1 100%;
+            }
+        }
+
+        @media (max-width: 540px) {
+            .mypro-details-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .edit-modal-sheet {
+                padding: 28px 20px 40px;
+            }
+
+            .mypro-actions {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body class="login-page-body my-profile-body">
+
+    <div id="liquid-ether-container"></div>
+    <canvas id="particle-network-canvas"></canvas>
+
+    <!-- Header -->
+    <header class="login-header-actions">
+        <button class="back-home-btn" onclick="window.location.href='doctor-dashboard.html'">← Back to Dashboard</button>
+        <button id="themeToggle" class="theme-toggle-btn" title="Toggle Theme">
+            <svg class="sun-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>
+            <svg class="moon-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
+        </button>
+    </header>
+
+    <!-- Main -->
+    <main class="my-profile-wrapper animate-fade-in">
+        <div class="my-profile-grid">
+
+            <!-- ── LEFT: ID Card + Actions ── -->
+            <div class="mypro-left">
+
+                <div class="mypro-id-card blur-reveal">
+                    <div class="mypro-avatar-ring">
+                        <img id="mpAvatar" src="https://api.dicebear.com/7.x/avataaars/svg?seed=DrDefault&backgroundColor=d1e8ff" alt="Doctor Avatar">
+                        <div class="mypro-verified-badge" title="Verified Faculty">
+                            <svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                        </div>
+                    </div>
+                    <h2 class="mypro-name" id="mpName">Dr. —</h2>
+                    <span class="mypro-dept" id="mpDept">Loading…</span>
+
+                    <div class="mypro-email-row">
+                        <svg viewBox="0 0 24 24"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></svg>
+                        <span id="mpEmail">—</span>
+                    </div>
+
+                    <div class="mypro-stats-row">
+                        <div class="mypro-stat">
+                            <span class="mypro-stat-number" id="mpStatPending">0</span>
+                            <span class="mypro-stat-label">Pending</span>
+                        </div>
+                        <div class="mypro-stat">
+                            <span class="mypro-stat-number" id="mpStatActive">0</span>
+                            <span class="mypro-stat-label">Active</span>
+                        </div>
+                        <div class="mypro-stat">
+                            <span class="mypro-stat-number" id="mpStatResolved">0</span>
+                            <span class="mypro-stat-label">Resolved</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mypro-actions blur-reveal" style="transition-delay:.1s">
+                    <button class="mypro-btn mypro-btn-primary" onclick="openEditModal()">
+                        <svg viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
+                        Edit Profile
+                    </button>
+                    <button class="mypro-btn mypro-btn-outline" onclick="window.location.href='doctor-dashboard.html'">
+                        <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>
+                        Dashboard
+                    </button>
+                    <button class="mypro-btn mypro-btn-danger" onclick="logoutDoctor()">
+                        <svg viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
+                        Logout
+                    </button>
+                </div>
+
+            </div>
+
+            <!-- ── RIGHT: Details ── -->
+            <div class="mypro-right">
+
+                <!-- About / Bio -->
+                <div class="mypro-section-card blur-reveal" style="transition-delay:.15s">
+                    <div class="mypro-section-header">
+                        <div class="mypro-section-title">
+                            <span class="title-icon">📝</span>
+                            About Me
+                        </div>
+                        <button class="mypro-edit-link" onclick="openEditModal()">Edit</button>
+                    </div>
+                    <p class="mypro-bio-text" id="mpBio">
+                        Professor dedicated to helping students bridge the gap between theory and practical engineering. Available for academic guidance and anonymous questions via uniflow.
+                    </p>
+                </div>
+
+                <!-- Info Details -->
+                <div class="mypro-section-card blur-reveal" style="transition-delay:.2s">
+                    <div class="mypro-section-header">
+                        <div class="mypro-section-title">
+                            <span class="title-icon">📋</span>
+                            Profile Info
+                        </div>
+                    </div>
+                    <div class="mypro-details-grid">
+                        <div class="mypro-detail-item">
+                            <div class="mypro-detail-label">Full Name</div>
+                            <div class="mypro-detail-value" id="mpDetailName">—</div>
+                        </div>
+                        <div class="mypro-detail-item">
+                            <div class="mypro-detail-label">Department</div>
+                            <div class="mypro-detail-value" id="mpDetailDept">—</div>
+                        </div>
+                        <div class="mypro-detail-item">
+                            <div class="mypro-detail-label">Email</div>
+                            <div class="mypro-detail-value" id="mpDetailEmail">—</div>
+                        </div>
+                        <div class="mypro-detail-item">
+                            <div class="mypro-detail-label">Faculty ID</div>
+                            <div class="mypro-detail-value" id="mpDetailId">—</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tags / Specialisations -->
+                <div class="mypro-section-card blur-reveal" style="transition-delay:.25s">
+                    <div class="mypro-section-header">
+                        <div class="mypro-section-title">
+                            <span class="title-icon">🏷️</span>
+                            Specialisations
+                        </div>
+                        <button class="mypro-edit-link" onclick="openEditModal()">Edit</button>
+                    </div>
+                    <div class="mypro-tags-wrap" id="mpTagsWrap">
+                        <!-- Populated by JS -->
+                    </div>
+                </div>
+
+                <!-- Schedule -->
+                <div class="mypro-section-card blur-reveal" style="transition-delay:.3s">
+                    <div class="mypro-section-header">
+                        <div class="mypro-section-title">
+                            <span class="title-icon">🗓️</span>
+                            Office Hours
+                        </div>
+                        <button class="mypro-edit-link" onclick="openEditModal()">Edit</button>
+                    </div>
+                    <div class="mypro-schedule-list" id="mpScheduleList">
+                        <!-- Populated by JS -->
+                    </div>
+                </div>
+
+                <!-- Response Time -->
+                <div class="mypro-section-card blur-reveal" style="transition-delay:.35s">
+                    <div class="mypro-response-strip">
+                        
+                        <div class="mypro-response-text">
+                            <strong id="mpResponseTime">~ 2 Hours avg. response</strong>
+                            <span>Students expect a reply within this window</span>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </main>
+
+    <!-- Edit Profile Modal -->
+    <div class="edit-modal-overlay" id="editModal">
+        <div class="edit-modal-sheet" style="position:relative;">
+            <button class="close-edit-modal" onclick="closeEditModal()">✕</button>
+            <h3>✏️ Edit Your Profile</h3>
+
+            <div class="edit-field">
+                <label>Short Bio</label>
+                <textarea id="editBio" placeholder="Tell students a bit about yourself…"></textarea>
+            </div>
+
+            <div class="edit-field">
+                <label>Office Hours (e.g. Mon & Wed – 10:00 AM to 1:00 PM)</label>
+                <input type="text" id="editOfficeHours" placeholder="Mon & Wed – 10:00 AM to 1:00 PM">
+            </div>
+
+            <div class="edit-field">
+                <label>Specialisations / Tags (comma-separated)</label>
+                <input type="text" id="editTags" placeholder="Algorithms, Data Structures, AI">
+            </div>
+
+            <div class="edit-field">
+                <label>Average Response Time</label>
+                <input type="text" id="editResponseTime" placeholder="e.g. ~ 2 Hours">
+            </div>
+
+            <div class="edit-modal-actions">
+                <button class="mypro-btn mypro-btn-primary" style="flex:1" onclick="saveProfile()">Save Changes</button>
+                <button class="mypro-btn mypro-btn-outline" style="flex:1" onclick="closeEditModal()">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" defer></script>
+    <script src="script.js" defer></script>
+
+    <script>
+    // ─── Defaults ─────────────────────────────────────────────
+    const DEFAULT_BIO      = "Professor dedicated to helping students bridge the gap between theory and practical engineering. Available for academic guidance and anonymous questions via uniflow.";
+    const DEFAULT_HOURS    = "Mon & Wed – 10:00 AM to 1:00 PM";
+    const DEFAULT_RESPONSE = "~ 2 Hours avg. response";
+
+    // ─── Load & Render ────────────────────────────────────────
+    document.addEventListener('DOMContentLoaded', () => {
+        const user = DB.getCurrentUser() || {};
+
+        // Fallbacks from localStorage
+        const name    = user.name    || localStorage.getItem('userName')       || 'Doctor';
+        const email   = user.email   || localStorage.getItem('userEmail')      || '—';
+        const subject = user.subject || '—';
+        const pic     = user.profilePic || localStorage.getItem('userProfilePic');
+        const id      = user.id      || '—';
+        const tags    = user.tags    || [];
+
+        // Stored customisations
+        const bio      = localStorage.getItem('docBio')          || DEFAULT_BIO;
+        const hours    = localStorage.getItem('docOfficeHours')  || DEFAULT_HOURS;
+        const response = localStorage.getItem('docResponseTime') || DEFAULT_RESPONSE;
+        const storedTags = localStorage.getItem('docTags');
+        const activeTags = storedTags ? storedTags.split(',').map(t => t.trim()).filter(Boolean) : tags;
+
+        // Set avatar
+        if (pic) document.getElementById('mpAvatar').src = pic;
+
+        // Hero
+        document.getElementById('mpName').textContent    = name;
+        document.getElementById('mpDept').textContent    = subject;
+        document.getElementById('mpEmail').textContent   = email;
+
+        // Details
+        document.getElementById('mpDetailName').textContent  = name;
+        document.getElementById('mpDetailDept').textContent  = subject;
+        document.getElementById('mpDetailEmail').textContent = email;
+        document.getElementById('mpDetailId').textContent    = id;
+
+        // Bio
+        document.getElementById('mpBio').textContent = bio;
+
+        // Tags
+        renderTags(activeTags);
+
+        // Schedule
+        renderSchedule(hours);
+
+        // Response
+        document.getElementById('mpResponseTime').textContent = response;
+
+        // Stats
+        if (user.id) {
+            const allActive  = DB.getChatsForUser(user.id, 'active');
+            const resolved   = DB.getChatsForUser(user.id, 'resolved').length;
+            let pending = 0, active = 0;
+            allActive.forEach(chat => {
+                if (chat.messages.length === 0) {
+                    pending++;
+                } else {
+                    const last = chat.messages[chat.messages.length - 1];
+                    if (last.senderId === user.id) active++; else pending++;
+                }
+            });
+            document.getElementById('mpStatPending').textContent  = pending;
+            document.getElementById('mpStatActive').textContent   = active;
+            document.getElementById('mpStatResolved').textContent = resolved;
+        }
+
+        // Activate blur-reveal animations
+        setTimeout(() => {
+            document.querySelectorAll('.blur-reveal').forEach(el => el.classList.add('active'));
+        }, 80);
+    });
+
+    function renderTags(tags) {
+        const wrap = document.getElementById('mpTagsWrap');
+        if (!tags || tags.length === 0) {
+            wrap.innerHTML = '<span style="color:var(--text-muted);font-size:13px;">No specialisations added yet.</span>';
+            return;
+        }
+        wrap.innerHTML = tags.map(t => `<span class="mypro-tag">🔖 ${t}</span>`).join('');
+    }
+
+    function renderSchedule(hoursStr) {
+        const list = document.getElementById('mpScheduleList');
+        // Try to parse "Mon & Wed – 10:00 AM to 1:00 PM" into rows
+        // Support both & and comma separated days
+        const parts = hoursStr.split('–').map(s => s.trim());
+        if (parts.length >= 2) {
+            const daysPart = parts[0];
+            const timePart = parts.slice(1).join('–').trim();
+            const days = daysPart.split(/[&,]/).map(d => d.trim()).filter(Boolean);
+            list.innerHTML = days.map(day => `
+                <div class="mypro-schedule-item">
+                    <span class="mypro-schedule-day">📅 ${day}</span>
+                    <span class="mypro-schedule-time">${timePart}</span>
+                </div>
+            `).join('');
+        } else {
+            // Fallback plain display
+            list.innerHTML = `
+                <div class="mypro-schedule-item">
+                    <span class="mypro-schedule-day">📅 Office Hours</span>
+                    <span class="mypro-schedule-time">${hoursStr}</span>
+                </div>`;
+        }
+    }
+
+    // ─── Edit Modal ───────────────────────────────────────────
+    function openEditModal() {
+        const bio      = localStorage.getItem('docBio')          || DEFAULT_BIO;
+        const hours    = localStorage.getItem('docOfficeHours')  || DEFAULT_HOURS;
+        const response = localStorage.getItem('docResponseTime') || DEFAULT_RESPONSE;
+        const tags     = localStorage.getItem('docTags')          || '';
+
+        document.getElementById('editBio').value          = bio;
+        document.getElementById('editOfficeHours').value  = hours;
+        document.getElementById('editTags').value         = tags;
+        document.getElementById('editResponseTime').value = response;
+
+        document.getElementById('editModal').classList.add('open');
+    }
+
+    function closeEditModal() {
+        document.getElementById('editModal').classList.remove('open');
+    }
+
+    function saveProfile() {
+        const bio      = document.getElementById('editBio').value.trim()          || DEFAULT_BIO;
+        const hours    = document.getElementById('editOfficeHours').value.trim()  || DEFAULT_HOURS;
+        const response = document.getElementById('editResponseTime').value.trim() || DEFAULT_RESPONSE;
+        const tagsRaw  = document.getElementById('editTags').value.trim();
+
+        localStorage.setItem('docBio',          bio);
+        localStorage.setItem('docOfficeHours',  hours);
+        localStorage.setItem('docResponseTime', response);
+        localStorage.setItem('docTags',         tagsRaw);
+
+        // Re-render
+        document.getElementById('mpBio').textContent          = bio;
+        document.getElementById('mpResponseTime').textContent = response;
+
+        const tags = tagsRaw.split(',').map(t => t.trim()).filter(Boolean);
+        renderTags(tags);
+        renderSchedule(hours);
+
+        closeEditModal();
+
+        // Brief success flash on avatar
+        const avatar = document.getElementById('mpAvatar');
+        avatar.style.transition = 'box-shadow .3s';
+        avatar.style.boxShadow  = '0 0 0 4px #2ecc71';
+        setTimeout(() => { avatar.style.boxShadow = ''; }, 1200);
+    }
+
+    // Close modal on overlay click
+    document.getElementById('editModal').addEventListener('click', function(e) {
+        if (e.target === this) closeEditModal();
+    });
+
+    // ─── Logout ───────────────────────────────────────────────
+    function logoutDoctor() {
+        ['userName','userEmail','userAnonymousID','userGender','userProfilePic',
+         'targetDocName','targetDocSubject','targetDocImage',
+         'uf_currentUser','userRole','userID'].forEach(k => localStorage.removeItem(k));
+        window.location.href = 'index.html';
+    }
+    </script>
+
+    <!-- PRO FEATURES -->
+    <script src="enhancements.js" defer></script>
+    <script>
+    /* ── 1. ANIMATED STAT COUNTERS ────────────────────────── */
+    function animateCounter(el, target, duration) {
+        duration = duration || 1200;
+        var start = performance.now();
+        function step(now) {
+            var elapsed  = now - start;
+            var progress = Math.min(elapsed / duration, 1);
+            var eased    = 1 - Math.pow(1 - progress, 3);
+            el.textContent = Math.round(target * eased);
+            if (progress < 1) requestAnimationFrame(step);
+        }
+        requestAnimationFrame(step);
+    }
+
+    /* ── 2. SVG COMPLETENESS RING ─────────────────────────── */
+    function buildCompletenessRing(pct) {
+        var avatarRing = document.querySelector('.mypro-avatar-ring');
+        if (!avatarRing) return;
+        var r   = 54;
+        var c   = 2 * Math.PI * r;
+        var off = c - (pct / 100) * c;
+        var wrap = document.createElement('div');
+        wrap.className = 'completeness-ring-wrap';
+        wrap.innerHTML = '<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">' +
+            '<defs><linearGradient id="completeGrad" x1="0%" y1="0%" x2="100%" y2="100%">' +
+            '<stop offset="0%" stop-color="rgba(var(--secondary-rgb,23,107,135),1)"/>' +
+            '<stop offset="100%" stop-color="rgba(var(--primary-rgb,155,199,243),1)"/>' +
+            '</linearGradient></defs>' +
+            '<circle class="completeness-bg" cx="60" cy="60" r="' + r + '" stroke-dasharray="' + c + '" stroke-dashoffset="0"/>' +
+            '<circle class="completeness-fill" id="compFill" cx="60" cy="60" r="' + r + '" stroke-dasharray="' + c + '" stroke-dashoffset="' + c + '"/>' +
+            '<text class="completeness-pct" x="60" y="62">' + pct + '%</text></svg>';
+        avatarRing.style.position = 'relative';
+        avatarRing.appendChild(wrap);
+        setTimeout(function() {
+            var fill = document.getElementById('compFill');
+            if (fill) fill.style.strokeDashoffset = off;
+        }, 300);
+    }
+
+    function calcCompleteness(user) {
+        var checks = [
+            !!(user && user.name),
+            !!(user && user.email),
+            !!(user && user.subject),
+            !!(user && user.tags && user.tags.length),
+            !!localStorage.getItem('docBio'),
+            !!localStorage.getItem('docOfficeHours'),
+        ];
+        return Math.round(checks.filter(Boolean).length / checks.length * 100);
+    }
+
+    /* ── 3. AVAILABILITY CHIP ─────────────────────────────── */
+    function buildAvailabilityChip() {
+        var nameEl = document.getElementById('mpName');
+        if (!nameEl) return;
+        var states = ['available','busy','away'];
+        var labels = { available: '🟢 Available', busy: '🟡 Busy', away: '🔴 Away' };
+        var current = localStorage.getItem('docAvailability') || 'available';
+        var chip = document.createElement('div');
+        chip.className = 'availability-chip ' + current;
+        chip.innerHTML = '<span class="avail-dot"></span><span class="avail-label">' + labels[current] + '</span>';
+        chip.title = 'Click to change availability';
+        chip.style.cssText = 'margin:6px auto 16px;width:fit-content;position:relative;z-index:2;';
+        chip.addEventListener('click', function() {
+            current = states[(states.indexOf(current) + 1) % states.length];
+            localStorage.setItem('docAvailability', current);
+            chip.className = 'availability-chip ' + current;
+            chip.querySelector('.avail-label').textContent = labels[current];
+            if (window.ufToast) window.ufToast('Status: ' + labels[current], 'info', 2000);
+        });
+        nameEl.after(chip);
+    }
+
+    /* ── 4. ACHIEVEMENT BADGES ────────────────────────────── */
+    function buildAchievements(resolved, pending, active) {
+        var total = resolved + pending + active;
+        var badges = [
+            { icon:'🎓', name:'First Steps',    desc:'Got your first inquiry',    unlocked: total    >= 1  },
+            { icon:'✅', name:'First Resolve',   desc:'Resolved a discussion',     unlocked: resolved >= 1  },
+            { icon:'⭐', name:'10 Resolved',     desc:'Closed 10 discussions',     unlocked: resolved >= 10 },
+            { icon:'⚡', name:'Fast Responder',  desc:'Replied within the hour',   unlocked: resolved >= 5  },
+            { icon:'🔥', name:'On Fire',         desc:'3+ active threads',         unlocked: active   >= 3  },
+            { icon:'🏆', name:'Faculty Veteran', desc:'25+ total interactions',    unlocked: total    >= 25 },
+            { icon:'💡', name:'Knowledge Hub',   desc:'50+ chats resolved',        unlocked: resolved >= 50 },
+            { icon:'🌟', name:'Hall of Fame',    desc:'100+ total interactions',   unlocked: total    >= 100},
+        ];
+        var right = document.querySelector('.mypro-right');
+        if (!right) return;
+        var section = document.createElement('div');
+        section.className = 'mypro-section-card blur-reveal';
+        section.style.transitionDelay = '.4s';
+        section.innerHTML = '<div class="mypro-section-header">' +
+            '<div class="mypro-section-title"><span class="title-icon">🏅</span> Achievements</div>' +
+            '<span style="font-size:12px;color:var(--text-muted)">' + badges.filter(function(b){return b.unlocked;}).length + '/' + badges.length + ' unlocked</span>' +
+            '</div><div class="achievement-grid" id="achievementGrid"></div>';
+        right.appendChild(section);
+        var grid = section.querySelector('#achievementGrid');
+        badges.forEach(function(b) {
+            var el = document.createElement('div');
+            el.className = 'achievement-badge ' + (b.unlocked ? 'unlocked' : 'locked');
+            el.title = b.unlocked ? ('✅ ' + b.desc) : ('🔒 ' + b.desc);
+            el.innerHTML = (b.unlocked ? '<div class="badge-unlocked-glow"></div>' : '') +
+                '<span class="badge-icon">' + b.icon + '</span>' +
+                '<span class="badge-name">' + b.name + '</span>' +
+                '<span class="badge-desc">' + b.desc + '</span>';
+            grid.appendChild(el);
+        });
+        setTimeout(function() { section.classList.add('active'); }, 100);
+    }
+
+    /* ── 5. ACTIVITY SPARKLINE ────────────────────────────── */
+    function buildSparkline() {
+        var right = document.querySelector('.mypro-right');
+        if (!right) return;
+        var days   = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+        var values = days.map(function() { return Math.floor(Math.random() * 8); });
+        var section = document.createElement('div');
+        section.className = 'mypro-section-card blur-reveal';
+        section.style.transitionDelay = '.45s';
+        section.innerHTML = '<div class="mypro-section-header">' +
+            '<div class="mypro-section-title"><span class="title-icon">📊</span> 7-Day Activity</div>' +
+            '<span style="font-size:12px;color:var(--text-muted)">Messages this week</span></div>' +
+            '<canvas id="sparkCanvas" height="80" style="width:100%;border-radius:8px;"></canvas>' +
+            '<div style="display:flex;justify-content:space-between;margin-top:8px;">' +
+            days.map(function(d){return '<span style="font-size:10px;color:var(--text-muted);font-weight:600;">' + d + '</span>';}).join('') + '</div>';
+        right.appendChild(section);
+        setTimeout(function() { section.classList.add('active'); }, 120);
+        requestAnimationFrame(function() {
+            var canvas = document.getElementById('sparkCanvas');
+            if (!canvas) return;
+            var dpr = window.devicePixelRatio || 1;
+            canvas.width  = canvas.offsetWidth  * dpr;
+            canvas.height = 80 * dpr;
+            var ctx = canvas.getContext('2d');
+            ctx.scale(dpr, dpr);
+            var W    = canvas.offsetWidth;
+            var H    = 80;
+            var max  = Math.max.apply(null, values.concat([1]));
+            var padX = 8;
+            var barW = (W - padX * 2) / values.length;
+            var gap  = 6;
+            var dark = document.documentElement.getAttribute('data-theme') !== 'light';
+            var col1 = dark ? 'rgba(155,199,243,0.85)' : 'rgba(23,107,135,0.8)';
+            var col2 = dark ? 'rgba(155,199,243,0.22)' : 'rgba(23,107,135,0.2)';
+            values.forEach(function(val, i) {
+                var barH = Math.max((val / max) * (H - 14), 4);
+                var x    = padX + i * barW + gap / 2;
+                var y    = H - barH - 2;
+                var bw   = barW - gap;
+                var grad = ctx.createLinearGradient(0, y, 0, y + barH);
+                grad.addColorStop(0, val > 0 ? col1 : col2);
+                grad.addColorStop(1, col2);
+                ctx.fillStyle = grad;
+                ctx.beginPath();
+                if (ctx.roundRect) ctx.roundRect(x, y, bw, barH, 4);
+                else ctx.rect(x, y, bw, barH);
+                ctx.fill();
+                if (val > 0) {
+                    ctx.fillStyle = dark ? 'rgba(255,255,255,.6)' : 'rgba(0,0,0,.45)';
+                    ctx.font = 'bold 10px Inter, system-ui';
+                    ctx.textAlign = 'center';
+                    ctx.fillText(val, x + bw / 2, y - 3);
+                }
+            });
+        });
+    }
+
+    /* ── 6. COPY EMAIL ────────────────────────────────────── */
+    function initCopyEmail() {
+        var emailSpan = document.getElementById('mpEmail');
+        if (!emailSpan) return;
+        var wrap = emailSpan.parentElement;
+        wrap.style.cursor = 'pointer';
+        wrap.title = 'Click to copy email';
+        wrap.addEventListener('click', function() {
+            var email = emailSpan.textContent;
+            if (!email || email === '—') return;
+            navigator.clipboard.writeText(email).then(function() {
+                var orig = emailSpan.textContent;
+                emailSpan.textContent = '✓ Copied!';
+                emailSpan.style.color = '#2ecc71';
+                setTimeout(function() {
+                    emailSpan.textContent = orig;
+                    emailSpan.style.color = '';
+                }, 1800);
+                if (window.ufToast) window.ufToast(email + ' copied!', 'success', 2000);
+            });
+        });
+    }
+
+    /* ── 7. 3D TILT CARD ──────────────────────────────────── */
+    function initTiltCard() {
+        var card = document.querySelector('.mypro-id-card');
+        if (!card) return;
+        card.classList.add('tilt-card');
+        card.addEventListener('mousemove', function(e) {
+            var rect = card.getBoundingClientRect();
+            var rx = ((e.clientY - rect.top  - rect.height/2) / (rect.height/2)) * -10;
+            var ry = ((e.clientX - rect.left - rect.width/2)  / (rect.width/2))  *  10;
+            card.style.transition = 'transform .1s ease';
+            card.style.transform  = 'perspective(700px) rotateX(' + rx + 'deg) rotateY(' + ry + 'deg) scale(1.02)';
+        });
+        card.addEventListener('mouseleave', function() {
+            card.style.transition = 'transform .45s cubic-bezier(.23,1,.32,1)';
+            card.style.transform  = 'perspective(700px) rotateX(0deg) rotateY(0deg) scale(1)';
+        });
+    }
+
+    /* ── 8. CONFETTI ON SAVE ──────────────────────────────── */
+    function launchConfetti() {
+        var canvas = document.createElement('canvas');
+        canvas.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:99999;';
+        document.body.appendChild(canvas);
+        var ctx = canvas.getContext('2d');
+        canvas.width  = window.innerWidth;
+        canvas.height = window.innerHeight;
+        var colors = ['#9bc7f3','#176b87','#2ecc71','#f1c40f','#ff4757','#a29bfe'];
+        var pieces = [];
+        for (var i = 0; i < 80; i++) pieces.push({
+            x: Math.random() * canvas.width,
+            y: Math.random() * canvas.height * -.5 - 20,
+            vx: (Math.random()-.5)*4, vy: 2+Math.random()*4,
+            rot: Math.random()*360, vr: (Math.random()-.5)*8,
+            w: 6+Math.random()*8, h: 8+Math.random()*6,
+            col: colors[Math.floor(Math.random()*colors.length)], alpha:1,
+        });
+        var frame = 0;
+        function draw() {
+            ctx.clearRect(0,0,canvas.width,canvas.height);
+            pieces.forEach(function(p) {
+                p.x += p.vx; p.y += p.vy; p.vy += .12; p.rot += p.vr;
+                if (frame > 60) p.alpha = Math.max(0, p.alpha-.015);
+                ctx.save(); ctx.globalAlpha=p.alpha;
+                ctx.translate(p.x,p.y); ctx.rotate(p.rot*Math.PI/180);
+                ctx.fillStyle=p.col; ctx.fillRect(-p.w/2,-p.h/2,p.w,p.h);
+                ctx.restore();
+            });
+            frame++;
+            if (frame < 130) requestAnimationFrame(draw); else canvas.remove();
+        }
+        draw();
+    }
+
+    /* ── WIRE IT ALL UP ───────────────────────────────────── */
+    document.addEventListener('DOMContentLoaded', function() {
+        var user = (typeof DB !== 'undefined' && DB.getCurrentUser) ? DB.getCurrentUser() || {} : {};
+
+        // Animated counters (after base script populates stats)
+        setTimeout(function() {
+            var pEl = document.getElementById('mpStatPending');
+            var aEl = document.getElementById('mpStatActive');
+            var rEl = document.getElementById('mpStatResolved');
+            if (pEl) animateCounter(pEl, parseInt(pEl.textContent) || 0);
+            if (aEl) animateCounter(aEl, parseInt(aEl.textContent) || 0);
+            if (rEl) animateCounter(rEl, parseInt(rEl.textContent) || 0);
+        }, 400);
+
+        // Build completeness ring
+        setTimeout(function() { buildCompletenessRing(calcCompleteness(user)); }, 300);
+
+        // Availability chip + tilt + copy email
+        buildAvailabilityChip();
+        initTiltCard();
+        initCopyEmail();
+
+        // Achievements + sparkline (after stats settle)
+        setTimeout(function() {
+            var rVal = parseInt((document.getElementById('mpStatResolved') || {}).textContent || '0');
+            var pVal = parseInt((document.getElementById('mpStatPending')  || {}).textContent || '0');
+            var aVal = parseInt((document.getElementById('mpStatActive')   || {}).textContent || '0');
+            buildAchievements(rVal, pVal, aVal);
+            buildSparkline();
+        }, 600);
+
+        // Patch saveProfile to fire confetti
+        var origSave = window.saveProfile;
+        window.saveProfile = function() {
+            if (origSave) origSave();
+            launchConfetti();
+            if (window.ufToast) window.ufToast('Profile saved! 🎉', 'success', 2500);
+        };
+    });
+    </script>
+<div id="toast-container"></div>
+</body>
+</html>

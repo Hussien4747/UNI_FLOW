@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Uni-Flow Support Center</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
+</head>
+<body>
+<div id="liquid-ether-container"></div>
+    <canvas id="particle-network-canvas"></canvas>
+    
+    <div class="login-header-actions">
+            <a href="index.html" class="back-home-btn smart-back-btn">
+    <i class="fas fa-arrow-left"></i> Back
+</a>
+            <button id="themeToggle" class="theme-toggle-btn" title="Toggle Theme">
+                <svg class="sun-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>
+                <svg class="moon-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
+            </button>
+        </div>
+
+    <div class="support-wrapper">
+        <header class="support-header">
+            <h1>How can we help you today?</h1>
+            <div class="search-bar">
+                <i class="fas fa-search"></i>
+                <input type="text" placeholder="Search for articles, guides, or FAQs...">
+            </div>
+        </header>
+
+        <section class="category-cards">
+            <div class="card">
+                <i class="fas fa-user-shield"></i>
+                <h3>Anonymity & Privacy</h3>
+                <p>Learn how Uni-Flow protects your identity.</p>
+            </div>
+            <div class="card">
+                <i class="fas fa-chalkboard-teacher"></i>
+                <h3>Faculty Tools</h3>
+                <p>Guides for doctors managing courses.</p>
+            </div>
+            <div class="card">
+                <i class="fas fa-bug"></i>
+                <h3>Technical Issues</h3>
+                <p>Report bugs or login problems.</p>
+            </div>
+        </section>
+
+        <div class="main-content-grid">
+            <section class="faq-section">
+                <h2>Frequently Asked Questions</h2>
+                <div class="accordion">
+                    <div class="accordion-item">
+                        <button class="accordion-header">Is my identity hidden from professors? <i class="fas fa-chevron-down"></i></button>
+                        <div class="accordion-content">
+                            <p>Yes. Uni-Flow uses end-to-end encryption to ensure student identities remain strictly anonymous during feedback and Q&A sessions.</p>
+                        </div>
+                    </div>
+                    <div class="accordion-item">
+                        <button class="accordion-header">How do I reset my university password? <i class="fas fa-chevron-down"></i></button>
+                        <div class="accordion-content">
+                            <p>Click on "Forgot Password" at the login screen and enter your university email. A reset link will be sent to you.</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="ticket-section">
+                <h2>Submit a Request</h2>
+                <form id="ticketForm" class="professional-form">
+                    <div class="form-row">
+                        <div class="input-group">
+                            <label for="email">University Email</label>
+                            <input type="email" id="email" placeholder="student@university.edu" required>
+                        </div>
+                    <div class="input-group">
+    <label>Priority Level</label>
+    
+    <div class="custom-select-wrapper">
+        <div class="custom-select">
+            <div class="select-trigger">
+                <span class="selected-value">Low - General Inquiry</span>
+                <i class="fas fa-chevron-down"></i>
+            </div>
+            <div class="custom-options">
+                <span class="custom-option selected" data-value="low">Low - General Inquiry</span>
+                <span class="custom-option" data-value="medium">Medium - Bug Report</span>
+                <span class="custom-option" data-value="high">High - System Outage / Account Locked</span>
+            </div>
+        </div>
+        
+        <select id="priority" name="priority" hidden>
+            <option value="low" selected>Low - General Inquiry</option>
+            <option value="medium">Medium - Bug Report</option>
+            <option value="high">High - System Outage</option>
+        </select>
+    </div>
+</div>
+</div>
+                    <div class="input-group">
+                        <label for="subject">Subject</label>
+                        <input type="text" id="subject" placeholder="Briefly describe the issue" required>
+                    </div>
+
+                    <div class="input-group">
+                        <label for="description">Detailed Description</label>
+                        <textarea id="description" rows="6" placeholder="Provide as much detail as possible..." required></textarea>
+                    </div>
+
+                    <div class="file-upload-container">
+    <input type="file" id="attachment" class="real-file-input" accept="image/*">
+    
+    <label for="attachment" class="file-btn" data-tooltip="Upload max size 5MB">
+        <i class="fas fa-cloud-upload-alt"></i> Attach Screenshot
+    </label>
+    <span id="fileName">No file chosen</span>
+</div>
+
+                    <button type="submit" class="submit-btn">Submit Ticket</button>
+                </form>
+            </section>
+        </div>
+    </div>
+
+<script src="script.js" defer></script>
+    <script src="enhancements.js" defer></script>
+    <div id="toast-container"></div>
+</body>
+</html>

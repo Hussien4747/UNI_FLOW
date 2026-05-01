@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="View the transcript of a resolved academic discussion on uniflow." />
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
+  <title>Chat Transcript - uniflow</title>
+  <link rel="stylesheet" href="style.css" />
+  <script>
+    let currentTheme = localStorage.getItem('theme');
+    if (!currentTheme) { currentTheme = 'dark'; localStorage.setItem('theme', 'dark'); }
+    document.documentElement.setAttribute('data-theme', currentTheme);
+  </script>
+</head>
+<body class="chat-page-body">
+
+  <div id="liquid-ether-container"></div>
+  <canvas id="particle-network-canvas"></canvas>
+
+  <main class="chat-wrapper animate-fade-in">
+    <header class="chat-header">
+  <div class="header-left">
+    <button class="back-home-btn" onclick="window.history.back()">← Back</button>
+  </div>
+
+  <div class="header-center">
+    <img src="https://api.dicebear.com/7.x/avataaars/svg?seed=DrSara" alt="Dr. Sara" class="header-doc-img">
+    <div class="header-doc-info">
+      <h3>Dr. Sara Kamal</h3>
+      <span>Software Engineering</span>
+    </div>
+  </div>
+
+  <div class="header-right"></div>
+</header>
+
+    <div class="chat-messages" id="chatBox">
+      <div class="message system-msg">
+        <p>Transcript of anonymous discussion - Closed on March 10, 2026</p>
+      </div>
+
+      <div class="message my-message">
+        <div class="msg-meta">
+          <span class="meta-tag">3rd Year</span>
+          <span class="meta-tag subject">Software Engineering</span>
+        </div>
+        <div class="msg-bubble">Hello Doctor, could you please clarify the difference between Agile and Waterfall methodologies? I am a bit confused for the upcoming project.</div>
+        <span class="msg-time">Mar 10, 10:00 AM</span>
+      </div>
+
+      <div class="message" style="align-self: flex-start; align-items: flex-start;">
+        <div class="msg-bubble" style="background: var(--glass-bg); color: var(--text-main); border: 1px solid var(--glass-border); border-bottom-left-radius: 4px; border-bottom-right-radius: 18px;">
+          Of course! Simply put, Waterfall is sequential and strict (you must finish one phase before the next). Agile is iterative and flexible (you build and test in small cycles). I recommend checking slide 15 in Chapter 2 for a clear comparison table. Let me know if you need more details!
+        </div>
+        <span class="msg-time">Mar 10, 11:30 AM</span>
+      </div>
+
+      <div class="message my-message">
+        <div class="msg-bubble">Thank you so much! That makes perfect sense now.</div>
+        <span class="msg-time">Mar 10, 11:45 AM</span>
+      </div>
+      
+      <div class="message system-msg" style="margin-top: 20px;">
+        <p>🔒 This discussion was marked as resolved.</p>
+      </div>
+    </div>
+
+    <div class="chat-input-area" style="display: flex; justify-content: center; align-items: center; padding: 25px;">
+      <p style="color: var(--text-muted); font-size: 14px; font-weight: 500; display: flex; align-items: center; gap: 8px;">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+        You cannot reply to a closed conversation.
+      </p>
+    </div>
+  </main>
+  
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" defer></script>
+  <script src="script.js" defer></script>
+  <script src="enhancements.js" defer></script>
+</body>
+</html>

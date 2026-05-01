@@ -1,0 +1,2528 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description"
+        content="Uni-Flow Dean's Portal – Executive analytics, platform health, and broadcast announcements." />
+    <title>Dean's Portal – uniflow Admin</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="admin-style.css" />
+    <script src="db.js"></script>
+    <script>let _t = localStorage.getItem('theme') || 'light'; document.documentElement.setAttribute('data-theme', _t);</script>
+    <style>
+        .dean-accent {
+            --accent: #9BC7F3;
+            --accent-rgb: 155, 199, 243;
+        }
+
+        .admin-layout {
+            display: block;
+            min-height: 100dvh;
+        }
+
+        .admin-sidebar {
+            position: fixed;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            width: 260px;
+            background: rgba(0, 0, 0, .25);
+            backdrop-filter: blur(20px);
+            border-right: 1px solid var(--glass-border);
+            display: flex;
+            flex-direction: column;
+            z-index: 100;
+        }
+
+        [data-theme="light"] .admin-sidebar {
+            background: rgba(255, 255, 255, .5);
+        }
+
+        .admin-sidebar-header {
+            padding: 28px 24px 20px;
+            border-bottom: 1px solid var(--glass-border);
+        }
+
+        .admin-logo {
+            font-size: 22px;
+            font-weight: 800;
+            margin-bottom: 4px;
+        }
+
+        .admin-logo .uni {
+            color: var(--primary-color);
+        }
+
+        .admin-role-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 700;
+            background: rgba(var(--primary-rgb), .2);
+            color: var(--primary-color);
+            border: 1px solid rgba(var(--primary-rgb), .4);
+            letter-spacing: .5px;
+            text-transform: uppercase;
+            margin-top: 8px;
+        }
+
+        .admin-nav {
+            flex: 1;
+            padding: 20px 0;
+        }
+
+        .admin-nav-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 24px;
+            color: var(--text-muted);
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all .2s;
+            border: none;
+            background: none;
+            width: 100%;
+            text-align: left;
+            text-decoration: none;
+        }
+
+        .admin-nav-item:hover {
+            color: var(--text-main);
+            background: rgba(var(--primary-rgb), .08);
+        }
+
+        .admin-nav-item.active {
+            color: var(--primary-color);
+            background: rgba(var(--primary-rgb), .15);
+            border-right: 3px solid var(--primary-color);
+        }
+
+        .admin-nav-item svg {
+            width: 18px;
+            height: 18px;
+            stroke: currentColor;
+            fill: none;
+            stroke-width: 2;
+            flex-shrink: 0;
+        }
+
+        .admin-nav-section {
+            padding: 8px 24px 4px;
+            font-size: 10px;
+            font-weight: 700;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .admin-main {
+            margin-left: 260px;
+            width: calc(100% - 260px);
+            min-width: 0;
+            padding: 40px 40px 80px;
+            min-height: 100dvh;
+            box-sizing: border-box;
+        }
+
+        /* ── FIXED HEADER ── */
+        .admin-topbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            flex-wrap: wrap;
+            margin-bottom: 40px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid var(--glass-border);
+        }
+
+        .admin-topbar-left {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .admin-page-title {
+            font-size: clamp(18px, 2.5vw, 30px);
+            font-weight: 800;
+            color: var(--text-main);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .admin-page-sub {
+            font-size: 13px;
+            color: var(--text-muted);
+            margin-top: 4px;
+        }
+
+        .admin-topbar-actions {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-shrink: 0;
+        }
+
+        /* KPI Cards */
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 20px;
+            margin-bottom: 40px;
+        }
+
+        .kpi-card {
+            background: var(--glass-bg);
+            backdrop-filter: blur(12px);
+            border: 1px solid var(--glass-border);
+            border-radius: 20px;
+            padding: 24px;
+            position: relative;
+            overflow: hidden;
+            transition: transform .25s;
+        }
+
+        .kpi-card:hover {
+            transform: translateY(-4px);
+        }
+
+        .kpi-card::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+        }
+
+        .kpi-card.k1::after {
+            background: linear-gradient(90deg, var(--secondary-color), var(--primary-color));
+        }
+
+        .kpi-card.k2::after {
+            background: linear-gradient(90deg, #27ae60, #2ecc71);
+        }
+
+        .kpi-card.k3::after {
+            background: linear-gradient(90deg, #c0392b, #e74c3c);
+        }
+
+        .kpi-card.k4::after {
+            background: linear-gradient(90deg, #8e44ad, #9b59b6);
+        }
+
+        .kpi-icon {
+            font-size: 28px;
+            margin-bottom: 12px;
+        }
+
+        .kpi-value {
+            font-size: 36px;
+            font-weight: 800;
+            line-height: 1;
+            margin-bottom: 4px;
+            color: var(--text-main);
+        }
+
+        .kpi-label {
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: .5px;
+        }
+
+        .kpi-delta {
+            font-size: 12px;
+            margin-top: 8px;
+        }
+
+        .delta-up {
+            color: #2ecc71;
+        }
+
+        .delta-down {
+            color: #ff4757;
+        }
+
+        .dean-panel {
+            background: var(--glass-bg);
+            backdrop-filter: blur(12px);
+            border: 1px solid var(--glass-border);
+            border-radius: 20px;
+            overflow: hidden;
+            margin-bottom: 28px;
+        }
+
+        .dean-panel-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 20px 24px;
+            border-bottom: 1px solid var(--glass-border);
+            background: rgba(0, 0, 0, .08);
+        }
+
+        [data-theme="light"] .dean-panel-header {
+            background: rgba(0, 0, 0, .03);
+        }
+
+        .dean-panel-title {
+            font-size: 16px;
+            font-weight: 800;
+            color: var(--text-main);
+        }
+
+        .dean-panel-body {
+            padding: 20px 24px;
+        }
+
+        /* Escalated task cards */
+        .escalated-card {
+            background: rgba(255, 71, 87, .05);
+            border: 1px solid rgba(255, 71, 87, .2);
+            border-radius: 14px;
+            padding: 18px 20px;
+            margin-bottom: 14px;
+        }
+
+        .task-subject {
+            font-size: 15px;
+            font-weight: 700;
+            color: var(--text-main);
+            margin-bottom: 6px;
+        }
+
+        .task-meta {
+            font-size: 12px;
+            color: var(--text-muted);
+            margin-bottom: 12px;
+        }
+
+        /* Broadcast */
+        .bc-input {
+            width: 100%;
+            background: var(--glass-bg);
+            border: 1px solid var(--glass-border);
+            border-radius: 12px;
+            color: var(--text-main);
+            font-size: 14px;
+            font-family: 'Inter', sans-serif;
+            outline: none;
+            transition: border-color .3s;
+            padding: 12px 16px;
+            box-sizing: border-box;
+        }
+
+        .bc-input:focus {
+            border-color: var(--primary-color);
+        }
+
+        textarea.bc-input {
+            min-height: 110px;
+            resize: vertical;
+        }
+
+        .bc-audience-opt {
+            padding: 8px 18px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 600;
+            border: 1px solid var(--glass-border);
+            color: var(--text-muted);
+            background: var(--glass-bg);
+            transition: all .2s;
+        }
+
+        .bc-audience-opt.selected {
+            background: rgba(var(--primary-rgb), .15);
+            color: var(--primary-color);
+            border-color: var(--primary-color);
+        }
+
+        .bc-item {
+            display: flex;
+            gap: 16px;
+            padding: 16px 0;
+            border-bottom: 1px solid var(--glass-border);
+        }
+
+        .bc-item:last-child {
+            border-bottom: none;
+        }
+
+        .health-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 10px 0;
+            border-bottom: 1px solid var(--glass-border);
+            font-size: 14px;
+        }
+
+        .health-row:last-child {
+            border-bottom: none;
+        }
+
+        .health-green {
+            color: #2ecc71;
+            font-weight: 700;
+        }
+
+        .health-amber {
+            color: #f6b93b;
+            font-weight: 700;
+        }
+
+        .admin-mini-btn {
+            padding: 6px 14px;
+            border-radius: 10px;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            border: none;
+            transition: all .2s;
+        }
+
+        .btn-resolve-dean {
+            background: rgba(46, 204, 113, .15);
+            color: #2ecc71;
+            border: 1px solid rgba(46, 204, 113, .3);
+        }
+
+        .btn-resolve-dean:hover {
+            background: #2ecc71;
+            color: #fff;
+        }
+
+        @media(max-width:1100px) {
+            .admin-sidebar {
+                display: none;
+            }
+
+            .admin-main {
+                margin-left: 0;
+                width: 100%;
+                padding: 20px;
+            }
+
+            .kpi-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        /* ── Embedded Inbox Shell ─────────────────────────────────── */
+        .portal-inbox-shell {
+            display: grid;
+            grid-template-columns: 320px 1fr;
+            height: calc(100vh - 190px);
+            min-height: 500px;
+            border-radius: 20px;
+            overflow: hidden;
+            background: var(--glass-bg);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid var(--glass-border);
+            box-shadow: 0 8px 40px rgba(0, 0, 0, 0.25);
+        }
+
+        /* patch convo pane to not re-open as page-level card */
+        .portal-inbox-shell .ai-convo-pane {
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            background: transparent;
+        }
+
+        .portal-inbox-shell .ai-ticket-list-pane {
+            border-right: 1px solid var(--glass-border);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .portal-inbox-shell .ai-ticket-list {
+            flex: 1;
+            overflow-y: auto;
+        }
+
+        .portal-inbox-shell .ai-message-area {
+            flex: 1;
+            overflow-y: auto;
+            padding: 24px 28px;
+        }
+
+        .portal-inbox-shell #pActiveConvo {
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            flex: 1;
+        }
+
+        /* ── Clickable Ticket Card Hover Effect ────────────────────── */
+        .clickable-ticket {
+            transition: transform 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
+            cursor: pointer;
+        }
+
+        .clickable-ticket:hover {
+            transform: translateY(-2px) scale(1.01);
+            box-shadow: 0 6px 28px rgba(var(--primary-rgb), 0.18);
+            background: rgba(var(--primary-rgb), 0.06);
+        }
+
+        /* ── Inbox action buttons ──────────────────────────────────── */
+        .ai-action-btn {
+            padding: 7px 14px;
+            border-radius: 10px;
+            border: 1px solid var(--glass-border);
+            background: rgba(var(--primary-rgb), 0.08);
+            color: var(--text-main);
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.15s, transform 0.12s;
+        }
+
+        .ai-action-btn:hover {
+            background: rgba(var(--primary-rgb), 0.18);
+            transform: translateY(-1px);
+        }
+
+        .ai-action-btn.resolve {
+            background: rgba(46, 204, 113, 0.12);
+            color: #2ecc71;
+            border-color: rgba(46, 204, 113, 0.3);
+        }
+
+        .ai-action-btn.resolve:hover {
+            background: rgba(46, 204, 113, 0.25);
+        }
+
+        /* ── Portal Inbox: Force component token mapping ──────────── */
+        /* The admin-style.css tokens need to resolve correctly inside portal */
+        .portal-inbox-shell {
+            --ai-text: var(--text-main);
+            --ai-text-secondary: var(--text-muted);
+            --ai-text-muted: var(--text-muted);
+            --ai-surface: var(--glass-bg);
+            --ai-surface-raised: rgba(255, 255, 255, 0.04);
+            --ai-border: var(--glass-border);
+            --ai-border-strong: rgba(var(--primary-rgb), 0.25);
+            --ai-accent: var(--primary-color);
+            --ai-accent-bg: rgba(var(--primary-rgb), 0.1);
+            --ai-accent-border: rgba(var(--primary-rgb), 0.28);
+            --ai-unread-dot: #60a5fa;
+            --ai-pending-dot: #fbbf24;
+            --ai-resolved-dot: #4ade80;
+            --ai-bubble-admin-bg: linear-gradient(140deg, var(--primary-color), var(--secondary-color));
+            --ai-bubble-admin-color: #fff;
+            --ai-bubble-student-bg: rgba(255, 255, 255, 0.06);
+            --ai-bubble-student-border: rgba(255, 255, 255, 0.1);
+            --ai-bubble-student-color: var(--text-main);
+            --ai-shadow-raised: 0 8px 36px rgba(0, 0, 0, 0.55);
+        }
+
+        /* Ticket items need explicit padding since global * reset might strip it */
+        .portal-inbox-shell .ai-ticket-item {
+            display: flex !important;
+            align-items: flex-start !important;
+            gap: 12px !important;
+            padding: 14px 18px !important;
+            margin: 4px 10px !important;
+            border-radius: 14px !important;
+            cursor: pointer !important;
+            border: 1px solid transparent !important;
+            transition: all 0.2s ease !important;
+        }
+
+        .portal-inbox-shell .ai-ticket-item:hover {
+            background: rgba(255, 255, 255, 0.06) !important;
+            border-color: var(--glass-border) !important;
+        }
+
+        .portal-inbox-shell .ai-ticket-item.active {
+            background: rgba(255, 255, 255, 0.08) !important;
+            border-color: rgba(var(--primary-rgb), 0.35) !important;
+        }
+
+        .portal-inbox-shell .ai-ticket-avatar {
+            width: 40px !important;
+            height: 40px !important;
+            border-radius: 50% !important;
+            display: flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            font-size: 15px !important;
+            font-weight: 800 !important;
+            flex-shrink: 0 !important;
+            position: relative !important;
+            border: 2px solid rgba(var(--primary-rgb), 0.4) !important;
+            background: rgba(var(--primary-rgb), 0.1) !important;
+            color: var(--primary-color) !important;
+        }
+
+        .portal-inbox-shell .ai-ticket-avatar.unread {
+            border-color: #60a5fa !important;
+            color: #60a5fa !important;
+            box-shadow: 0 0 10px rgba(96, 165, 250, 0.3) !important;
+        }
+
+        .portal-inbox-shell .ai-ticket-avatar.pending {
+            border-color: #fbbf24 !important;
+            color: #fbbf24 !important;
+        }
+
+        .portal-inbox-shell .ai-ticket-avatar.resolved {
+            border-color: #4ade80 !important;
+            color: #4ade80 !important;
+            opacity: 0.7 !important;
+        }
+
+        .portal-inbox-shell .ai-ticket-body {
+            flex: 1 !important;
+            min-width: 0 !important;
+        }
+
+        .portal-inbox-shell .ai-ticket-sender {
+            font-size: 13px !important;
+            font-weight: 700 !important;
+            color: var(--text-main) !important;
+            margin-bottom: 3px !important;
+            white-space: nowrap !important;
+            overflow: hidden !important;
+            text-overflow: ellipsis !important;
+        }
+
+        .portal-inbox-shell .ai-ticket-preview {
+            font-size: 12px !important;
+            color: var(--text-muted) !important;
+            white-space: nowrap !important;
+            overflow: hidden !important;
+            text-overflow: ellipsis !important;
+        }
+
+        .portal-inbox-shell .ai-ticket-meta {
+            display: flex !important;
+            flex-direction: column !important;
+            align-items: flex-end !important;
+            gap: 5px !important;
+            flex-shrink: 0 !important;
+        }
+
+        .portal-inbox-shell .ai-ticket-time {
+            font-size: 11px !important;
+            color: var(--text-muted) !important;
+            white-space: nowrap !important;
+        }
+
+        .portal-inbox-shell .ai-ticket-tag {
+            font-size: 10px !important;
+            font-weight: 700 !important;
+            padding: 2px 8px !important;
+            border-radius: 20px !important;
+            text-transform: capitalize !important;
+        }
+
+        .portal-inbox-shell .ai-ticket-tag.unread {
+            background: rgba(96, 165, 250, 0.15) !important;
+            color: #60a5fa !important;
+            border: 1px solid rgba(96, 165, 250, 0.3) !important;
+        }
+
+        .portal-inbox-shell .ai-ticket-tag.pending {
+            background: rgba(251, 191, 36, 0.15) !important;
+            color: #fbbf24 !important;
+            border: 1px solid rgba(251, 191, 36, 0.3) !important;
+        }
+
+        .portal-inbox-shell .ai-ticket-tag.resolved {
+            background: rgba(74, 222, 128, 0.12) !important;
+            color: #4ade80 !important;
+            border: 1px solid rgba(74, 222, 128, 0.25) !important;
+        }
+
+        /* Convo header */
+        .portal-inbox-shell .ai-convo-header {
+            display: flex !important;
+            align-items: center !important;
+            justify-content: space-between !important;
+            padding: 16px 22px !important;
+            border-bottom: 1px solid var(--glass-border) !important;
+            flex-shrink: 0 !important;
+        }
+
+        .portal-inbox-shell .ai-convo-header-left {
+            display: flex !important;
+            align-items: center !important;
+            gap: 14px !important;
+        }
+
+        .portal-inbox-shell .ai-convo-avatar {
+            width: 44px !important;
+            height: 44px !important;
+            border-radius: 50% !important;
+            display: flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            font-size: 18px !important;
+            font-weight: 900 !important;
+            flex-shrink: 0 !important;
+            border: 2px solid rgba(var(--primary-rgb), 0.4) !important;
+            background: rgba(var(--primary-rgb), 0.12) !important;
+            color: var(--primary-color) !important;
+        }
+
+        .portal-inbox-shell .ai-convo-name {
+            font-size: 15px !important;
+            font-weight: 800 !important;
+            color: var(--text-main) !important;
+        }
+
+        .portal-inbox-shell .ai-convo-sub {
+            font-size: 12px !important;
+            color: var(--text-muted) !important;
+            margin-top: 2px !important;
+        }
+
+        /* Messages */
+        .portal-inbox-shell .ai-msg-row {
+            display: flex !important;
+            flex-direction: column !important;
+            gap: 4px !important;
+            margin-bottom: 18px !important;
+        }
+
+        .portal-inbox-shell .ai-msg-row.from-admin {
+            align-items: flex-end !important;
+        }
+
+        .portal-inbox-shell .ai-msg-row.from-student {
+            align-items: flex-start !important;
+        }
+
+        .portal-inbox-shell .ai-msg-meta {
+            display: flex !important;
+            gap: 8px !important;
+            padding: 0 4px !important;
+        }
+
+        .portal-inbox-shell .ai-msg-sender {
+            font-size: 12px !important;
+            font-weight: 700 !important;
+            color: var(--text-muted) !important;
+        }
+
+        .portal-inbox-shell .ai-msg-time {
+            font-size: 11px !important;
+            color: var(--text-muted) !important;
+            opacity: 0.7 !important;
+        }
+
+        .portal-inbox-shell .ai-msg-bubble {
+            max-width: 72% !important;
+            padding: 12px 16px !important;
+            border-radius: 18px !important;
+            font-size: 14px !important;
+            line-height: 1.55 !important;
+        }
+
+        .portal-inbox-shell .from-admin .ai-msg-bubble {
+            background: linear-gradient(140deg, var(--primary-color), var(--secondary-color)) !important;
+            color: #fff !important;
+            border-radius: 18px 18px 4px 18px !important;
+        }
+
+        .portal-inbox-shell .from-student .ai-msg-bubble {
+            background: rgba(255, 255, 255, 0.07) !important;
+            color: var(--text-main) !important;
+            border: 1px solid rgba(255, 255, 255, 0.1) !important;
+            border-radius: 18px 18px 18px 4px !important;
+        }
+
+        .portal-inbox-shell .ai-date-row {
+            display: flex !important;
+            justify-content: center !important;
+            margin: 12px 0 !important;
+        }
+
+        .portal-inbox-shell .ai-date-chip {
+            font-size: 11px !important;
+            font-weight: 600 !important;
+            color: var(--text-muted) !important;
+            background: rgba(255, 255, 255, 0.06) !important;
+            padding: 4px 14px !important;
+            border-radius: 20px !important;
+            border: 1px solid rgba(255, 255, 255, 0.09) !important;
+        }
+
+        /* List header */
+        .portal-inbox-shell .ai-list-header {
+            padding: 16px 18px 12px !important;
+            border-bottom: 1px solid var(--glass-border) !important;
+            flex-shrink: 0 !important;
+        }
+
+        .portal-inbox-shell .ai-list-title {
+            font-size: 14px !important;
+            font-weight: 800 !important;
+            color: var(--text-main) !important;
+            margin-bottom: 10px !important;
+            display: flex !important;
+            align-items: center !important;
+            gap: 8px !important;
+        }
+
+        .portal-inbox-shell .ai-unread-badge {
+            display: inline-flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            min-width: 20px !important;
+            height: 20px !important;
+            padding: 0 6px !important;
+            border-radius: 10px !important;
+            background: #60a5fa !important;
+            color: #fff !important;
+            font-size: 10px !important;
+            font-weight: 800 !important;
+        }
+
+        .portal-inbox-shell .ai-filter-tab {
+            padding: 5px 11px !important;
+            border-radius: 20px !important;
+            font-size: 11px !important;
+            font-weight: 600 !important;
+            cursor: pointer !important;
+            border: 1px solid var(--glass-border) !important;
+            background: transparent !important;
+            color: var(--text-muted) !important;
+            transition: all 0.2s !important;
+        }
+
+        .portal-inbox-shell .ai-filter-tab.active {
+            background: rgba(var(--primary-rgb), 0.15) !important;
+            color: var(--primary-color) !important;
+            border-color: rgba(var(--primary-rgb), 0.35) !important;
+        }
+
+        /* Empty state */
+        .portal-inbox-shell .ai-empty-state {
+            flex: 1 !important;
+            display: flex;
+            flex-direction: column !important;
+            align-items: center !important;
+            justify-content: center !important;
+            gap: 14px !important;
+            color: var(--text-muted) !important;
+            padding: 40px !important;
+            text-align: center !important;
+        }
+
+        .portal-inbox-shell .ai-empty-logo {
+            font-size: 36px !important;
+            font-weight: 900 !important;
+            letter-spacing: -2px !important;
+            display: flex !important;
+            align-items: center !important;
+            gap: 4px !important;
+        }
+
+        .portal-inbox-shell .ai-empty-logo .uni {
+            background: linear-gradient(135deg, #63b3ed, #3182ce);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .portal-inbox-shell .ai-empty-logo .flow {
+            color: var(--text-main);
+        }
+
+        .portal-inbox-shell .ai-empty-title {
+            font-size: 16px !important;
+            font-weight: 800 !important;
+            color: var(--text-main) !important;
+        }
+
+        .portal-inbox-shell .ai-empty-sub {
+            font-size: 13px !important;
+            line-height: 1.6 !important;
+            max-width: 280px !important;
+        }
+
+        /* Reply area */
+        .portal-inbox-shell .ai-reply-area {
+            padding: 16px 22px 20px !important;
+            border-top: 1px solid var(--glass-border) !important;
+            background: transparent !important;
+            flex-shrink: 0 !important;
+        }
+
+        .portal-inbox-shell .ai-reply-label {
+            font-size: 10px !important;
+            font-weight: 700 !important;
+            color: var(--text-muted) !important;
+            text-transform: uppercase !important;
+            letter-spacing: 1px !important;
+            margin-bottom: 10px !important;
+        }
+
+        .portal-inbox-shell .ai-reply-box {
+            display: flex !important;
+            gap: 10px !important;
+            align-items: flex-end !important;
+        }
+
+        .portal-inbox-shell .ai-reply-textarea {
+            flex: 1 !important;
+            min-height: 70px !important;
+            max-height: 150px !important;
+            padding: 12px 16px !important;
+            border-radius: 14px !important;
+            border: 1px solid var(--glass-border) !important;
+            background: rgba(255, 255, 255, 0.05) !important;
+            color: var(--text-main) !important;
+            font-size: 13px !important;
+            font-family: 'Inter', sans-serif !important;
+            resize: vertical !important;
+            outline: none !important;
+            transition: border-color 0.2s !important;
+        }
+
+        .portal-inbox-shell .ai-reply-textarea:focus {
+            border-color: rgba(var(--primary-rgb), 0.5) !important;
+        }
+
+        .portal-inbox-shell .ai-send-btn {
+            flex-shrink: 0 !important;
+            padding: 0 18px !important;
+            height: 44px !important;
+            border-radius: 12px !important;
+            border: none !important;
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color)) !important;
+            color: #fff !important;
+            font-size: 13px !important;
+            font-weight: 700 !important;
+            cursor: pointer !important;
+            display: flex !important;
+            align-items: center !important;
+            gap: 7px !important;
+            transition: transform 0.15s, box-shadow 0.2s !important;
+            white-space: nowrap !important;
+            box-shadow: 0 4px 14px rgba(var(--primary-rgb), 0.3) !important;
+        }
+
+        .portal-inbox-shell .ai-send-btn:hover {
+            transform: translateY(-1px) !important;
+            box-shadow: 0 6px 20px rgba(var(--primary-rgb), 0.45) !important;
+        }
+
+        /* New Glass Broadcast Composer (Light Theme Update) */
+        .glass-broadcast-composer {
+            max-width: 700px;
+            /* width constrained for readability */
+            background: rgba(255, 255, 255, 0.85);
+            /* Clean white with glass transparency */
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.8);
+            border-radius: 20px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
+            /* Soft, modern box-shadow */
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .gbc-header {
+            padding: 24px 32px 16px 32px;
+            border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+        }
+
+        .gbc-title {
+            font-size: 18px;
+            font-weight: 800;
+            color: #333;
+            /* Dark text for light mode readability */
+        }
+
+        .gbc-body {
+            padding: 24px 32px 32px 32px;
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+        }
+
+        .gbc-input {
+            width: 100%;
+            background: #f8f9fa;
+            /* Very light gray */
+            border: 1px solid #e0e0e0;
+            /* Subtle border */
+            border-radius: 12px;
+            color: #333;
+            /* Dark text for readability */
+            font-size: 15px;
+            font-family: 'Inter', sans-serif;
+            outline: none;
+            transition: all .3s ease;
+            padding: 16px 20px;
+            box-sizing: border-box;
+        }
+
+        .gbc-input:focus {
+            border-color: rgba(var(--primary-rgb), 0.5);
+            box-shadow: 0 0 0 3px rgba(var(--primary-rgb), 0.15);
+            background: #fff;
+        }
+
+        .gbc-input::placeholder {
+            color: #888;
+        }
+
+        textarea.gbc-input {
+            min-height: 200px;
+            resize: vertical;
+            line-height: 1.6;
+        }
+
+        .gbc-audience-wrap {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .audience-section label {
+            color: #555;
+        }
+
+        .gbc-audience-opt {
+            padding: 10px 20px;
+            border-radius: 24px;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 600;
+            border: 1px solid #dcdcdc;
+            color: #555;
+            background: #fff;
+            transition: all .2s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .gbc-audience-opt:hover {
+            background: #f5f5f5;
+            color: #333;
+        }
+
+        .gbc-audience-opt.selected {
+            background: #e3f2fd;
+            /* Light blue background */
+            color: #1976d2;
+            /* Blue text */
+            border-color: #90caf9;
+            box-shadow: 0 0 10px rgba(25, 118, 210, 0.1);
+        }
+
+        .gbc-footer {
+            display: flex;
+            gap: 16px;
+            margin-top: 8px;
+        }
+
+        .gbc-btn-preview {
+            flex: 1;
+            padding: 14px;
+            border-radius: 14px;
+            background: #f5f5f5;
+            border: 1px solid #dcdcdc;
+            color: #333;
+            font-weight: 700;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .gbc-btn-preview:hover {
+            background: #e0e0e0;
+            color: #111;
+        }
+
+        .gbc-btn-publish {
+            flex: 2;
+            padding: 14px;
+            border-radius: 14px;
+            background: linear-gradient(135deg, var(--secondary-color), var(--primary-color));
+            border: none;
+            color: #fff;
+            font-weight: 800;
+            font-size: 15px;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            box-shadow: 0 4px 15px rgba(var(--primary-rgb), 0.4);
+        }
+
+        .gbc-btn-publish:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(var(--primary-rgb), 0.55);
+        }
+
+        /* Dark Mode Overrides for Glass Broadcast Composer */
+        [data-theme="dark"] .glass-broadcast-composer {
+            background: rgba(20, 20, 25, 0.6);
+            border-color: rgba(255, 255, 255, 0.08);
+            box-shadow: 0 16px 40px rgba(0, 0, 0, 0.4);
+        }
+
+        [data-theme="dark"] .gbc-header {
+            border-bottom-color: rgba(255, 255, 255, 0.05);
+        }
+
+        [data-theme="dark"] .gbc-title {
+            color: #fff;
+        }
+
+        [data-theme="dark"] .gbc-input {
+            background: rgba(0, 0, 0, 0.25);
+            border-color: rgba(255, 255, 255, 0.08);
+            color: var(--text-main);
+        }
+
+        [data-theme="dark"] .gbc-input:focus {
+            border-color: rgba(var(--primary-rgb), 0.5);
+            background: rgba(0, 0, 0, 0.4);
+        }
+
+        [data-theme="dark"] .gbc-input::placeholder {
+            color: rgba(255, 255, 255, 0.4);
+        }
+
+        [data-theme="dark"] .audience-section label {
+            color: var(--text-muted);
+        }
+
+        [data-theme="dark"] .gbc-audience-opt {
+            border-color: rgba(255, 255, 255, 0.1);
+            color: var(--text-muted);
+            background: transparent;
+        }
+
+        [data-theme="dark"] .gbc-audience-opt:hover {
+            background: rgba(255, 255, 255, 0.05);
+            color: var(--text-main);
+        }
+
+        [data-theme="dark"] .gbc-audience-opt.selected {
+            background: linear-gradient(135deg, rgba(var(--secondary-rgb), 0.2), rgba(var(--primary-rgb), 0.2));
+            color: #fff;
+            border-color: rgba(var(--primary-rgb), 0.4);
+            box-shadow: 0 0 15px rgba(var(--primary-rgb), 0.2);
+        }
+
+        [data-theme="dark"] .gbc-btn-preview {
+            background: transparent;
+            border-color: rgba(255, 255, 255, 0.15);
+            color: var(--text-main);
+        }
+
+        [data-theme="dark"] .gbc-btn-preview:hover {
+            background: rgba(255, 255, 255, 0.08);
+            color: #fff;
+        }
+
+        /* Broadcast Enhancements Animations & Styles */
+        @keyframes pulse {
+            0% {
+                transform: scale(1);
+                box-shadow: 0 0 0 0 rgba(229, 80, 57, 0.7);
+            }
+
+            70% {
+                transform: scale(1);
+                box-shadow: 0 0 0 6px rgba(229, 80, 57, 0);
+            }
+
+            100% {
+                transform: scale(1);
+                box-shadow: 0 0 0 0 rgba(229, 80, 57, 0);
+            }
+        }
+
+        .expired-dim {
+            opacity: 0.5;
+            transition: opacity 0.3s ease;
+        }
+
+        .fade-out {
+            opacity: 0;
+            transform: translateX(20px);
+            transition: all 0.4s ease;
+        }
+
+        .bc-item {
+            position: relative;
+        }
+
+        .bc-action-menu {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            opacity: 0;
+            transition: opacity 0.2s;
+            display: flex;
+            gap: 6px;
+        }
+
+        .bc-item:hover .bc-action-menu {
+            opacity: 1;
+        }
+
+        .bc-action-btn {
+            background: rgba(var(--primary-rgb), 0.1);
+            color: var(--primary-color);
+            border: 1px solid rgba(var(--primary-rgb), 0.2);
+            border-radius: 6px;
+            padding: 4px 8px;
+            font-size: 11px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .bc-action-btn:hover {
+            background: var(--primary-color);
+            color: #fff;
+        }
+
+        .bc-action-btn.retract {
+            background: rgba(229, 80, 57, 0.1);
+            color: #e55039;
+            border-color: rgba(229, 80, 57, 0.2);
+        }
+
+        .bc-action-btn.retract:hover {
+            background: #e55039;
+            color: #fff;
+        }
+
+        /* ── Custom Pill Groups ─────────────────────────────────────── */
+        .bc-field-group {
+            margin-bottom: 18px;
+        }
+
+        .bc-field-label {
+            font-size: 11px;
+            font-weight: 800;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 10px;
+        }
+
+        .bc-pill-group {
+            position: relative;
+            display: inline-flex;
+            background: #1a1d27;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 10px;
+            padding: 4px;
+            gap: 2px;
+            width: 100%;
+            box-sizing: border-box;
+        }
+
+        .bc-pill-indicator {
+            position: absolute;
+            top: 4px;
+            left: 4px;
+            height: calc(100% - 8px);
+            background: linear-gradient(135deg, rgba(79, 142, 247, 0.25), rgba(79, 142, 247, 0.15));
+            border: 1px solid rgba(79, 142, 247, 0.4);
+            border-radius: 7px;
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .bc-pill-option {
+            position: relative;
+            z-index: 1;
+            flex: 1;
+            text-align: center;
+            padding: 8px 10px;
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--text-muted);
+            border-radius: 7px;
+            cursor: pointer;
+            transition: color 0.15s ease;
+            user-select: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+            white-space: nowrap;
+        }
+
+        .bc-pill-option.selected {
+            color: #4f8ef7;
+            font-weight: 700;
+        }
+
+        .bc-pill-option:not(.selected):hover {
+            color: var(--text-main);
+        }
+
+        /* Urgent pulsing dot */
+        .urgent-dot {
+            display: inline-block;
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: #e55039;
+            animation: pulse 1.5s infinite;
+            flex-shrink: 0;
+        }
+
+        /* ── Custom Dropdown ─────────────────────────────────────────── */
+        .bc-custom-select {
+            position: relative;
+        }
+
+        .bc-select-trigger {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 8px 12px;
+            background: #1a1d27;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 8px;
+            cursor: pointer;
+            user-select: none;
+            transition: border-color 0.15s ease, background 0.15s ease;
+            font-size: 12px;
+            color: var(--text-main);
+            gap: 8px;
+        }
+
+        .bc-select-trigger:hover {
+            border-color: rgba(79, 142, 247, 0.35);
+            background: rgba(79, 142, 247, 0.06);
+        }
+
+        .bc-custom-select.open .bc-select-trigger {
+            border-color: rgba(79, 142, 247, 0.5);
+            background: rgba(79, 142, 247, 0.08);
+        }
+
+        .bc-select-label {
+            flex: 1;
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--text-main);
+        }
+
+        .bc-chevron {
+            width: 14px;
+            height: 14px;
+            stroke: var(--text-muted);
+            transition: transform 0.18s ease;
+            flex-shrink: 0;
+        }
+
+        .bc-custom-select.open .bc-chevron {
+            transform: rotate(180deg);
+            stroke: #4f8ef7;
+        }
+
+        .bc-dropdown-panel {
+            position: absolute;
+            top: calc(100% + 6px);
+            left: 0;
+            right: 0;
+            background: #1a1d27;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 8px;
+            z-index: 999;
+            overflow: hidden;
+            opacity: 0;
+            transform: translateY(-6px);
+            pointer-events: none;
+            transition: opacity 0.15s ease, transform 0.15s ease;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+        }
+
+        .bc-custom-select.open .bc-dropdown-panel {
+            opacity: 1;
+            transform: translateY(0);
+            pointer-events: all;
+        }
+
+        .bc-dropdown-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 10px 14px;
+            font-size: 12px;
+            font-weight: 500;
+            color: var(--text-muted);
+            cursor: pointer;
+            transition: background 0.12s ease, color 0.12s ease;
+        }
+
+        .bc-dropdown-item:hover {
+            background: rgba(79, 142, 247, 0.12);
+            color: var(--text-main);
+        }
+
+        .bc-dropdown-item.selected {
+            color: #4f8ef7;
+            font-weight: 700;
+            border-left: 2px solid #4f8ef7;
+            padding-left: 12px;
+        }
+
+        .bc-check {
+            opacity: 0;
+            color: #4f8ef7;
+            font-size: 13px;
+            font-weight: 800;
+        }
+
+        .bc-dropdown-item.selected .bc-check {
+            opacity: 1;
+        }
+
+        /* ── History Scrollable List ─────────────────────────────────── */
+        .bc-history-scroll {
+            flex: 1;
+            overflow-y: auto;
+            padding: 12px 20px;
+            position: relative;
+        }
+
+        .bc-history-scroll::-webkit-scrollbar {
+            width: 4px;
+        }
+
+        .bc-history-scroll::-webkit-scrollbar-track {
+            background: #2a2d3a;
+            border-radius: 4px;
+        }
+
+        .bc-history-scroll::-webkit-scrollbar-thumb {
+            background: #4f8ef7;
+            border-radius: 4px;
+        }
+
+        .bc-history-scroll::-webkit-scrollbar-thumb:hover {
+            background: #6fa3f9;
+        }
+
+        /* ── LIGHT THEME — Broadcast Custom UI ──────────────────────── */
+        [data-theme="light"] .bc-pill-group {
+            background: #f0f4ff;
+            border-color: rgba(var(--primary-rgb), 0.15);
+        }
+
+        [data-theme="light"] .bc-pill-indicator {
+            background: linear-gradient(135deg, rgba(var(--primary-rgb), 0.2), rgba(var(--primary-rgb), 0.1));
+            border-color: rgba(var(--primary-rgb), 0.35);
+            box-shadow: 0 2px 8px rgba(var(--primary-rgb), 0.12);
+        }
+
+        [data-theme="light"] .bc-pill-option {
+            color: #777;
+        }
+
+        [data-theme="light"] .bc-pill-option.selected {
+            color: var(--primary-color);
+            font-weight: 700;
+        }
+
+        [data-theme="light"] .bc-pill-option:not(.selected):hover {
+            color: #333;
+        }
+
+        [data-theme="light"] .bc-field-label {
+            color: #999;
+        }
+
+        [data-theme="light"] .bc-select-trigger {
+            background: #f5f7ff;
+            border-color: rgba(var(--primary-rgb), 0.18);
+            color: #333;
+        }
+
+        [data-theme="light"] .bc-select-trigger:hover {
+            border-color: rgba(var(--primary-rgb), 0.45);
+            background: #eef2ff;
+        }
+
+        [data-theme="light"] .bc-custom-select.open .bc-select-trigger {
+            border-color: var(--primary-color);
+            background: #eef2ff;
+        }
+
+        [data-theme="light"] .bc-select-label {
+            color: #333;
+        }
+
+        [data-theme="light"] .bc-chevron {
+            stroke: #aaa;
+        }
+
+        [data-theme="light"] .bc-custom-select.open .bc-chevron {
+            stroke: var(--primary-color);
+        }
+
+        [data-theme="light"] .bc-dropdown-panel {
+            background: #ffffff;
+            border-color: rgba(var(--primary-rgb), 0.15);
+            box-shadow: 0 8px 28px rgba(var(--primary-rgb), 0.14), 0 2px 8px rgba(0, 0, 0, 0.07);
+        }
+
+        [data-theme="light"] .bc-dropdown-item {
+            color: #666;
+        }
+
+        [data-theme="light"] .bc-dropdown-item:hover {
+            background: rgba(var(--primary-rgb), 0.08);
+            color: #222;
+        }
+
+        [data-theme="light"] .bc-dropdown-item.selected {
+            color: var(--primary-color);
+            border-left-color: var(--primary-color);
+        }
+
+        [data-theme="light"] .bc-check {
+            color: var(--primary-color);
+        }
+
+        [data-theme="light"] .bc-history-scroll::-webkit-scrollbar-track {
+            background: #eef0f6;
+        }
+
+        [data-theme="light"] .bc-history-scroll::-webkit-scrollbar-thumb {
+            background: rgba(var(--primary-rgb), 0.4);
+        }
+
+        [data-theme="light"] .bc-history-scroll::-webkit-scrollbar-thumb:hover {
+            background: var(--primary-color);
+        }
+
+        /* ── DARK THEME — Broadcast Custom UI ───────────────────────── */
+        [data-theme="dark"] .bc-pill-group {
+            background: #1a1d27;
+            border-color: rgba(255, 255, 255, 0.08);
+        }
+
+        [data-theme="dark"] .bc-pill-indicator {
+            background: linear-gradient(135deg, rgba(79, 142, 247, 0.25), rgba(79, 142, 247, 0.15));
+            border-color: rgba(79, 142, 247, 0.4);
+        }
+
+        [data-theme="dark"] .bc-select-trigger {
+            background: #1a1d27;
+            border-color: rgba(255, 255, 255, 0.08);
+        }
+
+        [data-theme="dark"] .bc-dropdown-panel {
+            background: #1a1d27;
+            border-color: rgba(255, 255, 255, 0.08);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+        }
+
+        [data-theme="dark"] .bc-history-scroll::-webkit-scrollbar-track {
+            background: #2a2d3a;
+        }
+
+        [data-theme="dark"] .bc-history-scroll::-webkit-scrollbar-thumb {
+            background: #4f8ef7;
+        }
+    </style>
+</head>
+
+<body class="dean-accent">
+    <div id="liquid-ether-container"></div>
+    <canvas id="particle-network-canvas"></canvas>
+
+    <!-- Preview Modal -->
+    <div class="modal-overlay" id="previewModal">
+        <div class="modal-glass" style="max-width:500px;text-align:left;">
+            <button class="close-btn" onclick="document.getElementById('previewModal').classList.remove('active')"
+                aria-label="Close">✕</button>
+            <div
+                style="font-size:11px;font-weight:700;color:var(--primary-color);text-transform:uppercase;letter-spacing:1px;margin-bottom:8px;">
+                Broadcast Preview</div>
+            <h2 class="modal-title" style="font-size:20px;margin-bottom:12px;" id="prevTitle">—</h2>
+            <p style="font-size:14px;color:var(--text-muted);line-height:1.7;margin-bottom:20px;" id="prevContent">—</p>
+            <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--text-muted);">
+                <span>Audience: <span id="prevAudience" style="font-weight:700;color:var(--text-main);">—</span></span>
+                <span>Publisher: Prof. Mona Shalaby</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="admin-layout">
+        <!-- Sidebar — Dean only, NO cross-portal links -->
+        <aside class="admin-sidebar">
+            <div class="admin-sidebar-header">
+                <div class="admin-logo"><span class="uni">uni</span><span style="color:var(--text-main);">flow</span>
+                </div>
+                <div style="font-size:12px;color:var(--text-muted);margin-top:2px;">Administration Panel</div>
+                <div class="admin-role-badge">
+                    <span style="width:7px;height:7px;border-radius:50%;background:var(--primary-color);"></span>
+                    Dean's Office
+                </div>
+            </div>
+            <nav class="admin-nav">
+                <div class="admin-nav-section">Executive</div>
+                <button class="admin-nav-item active" onclick="switchSection('overview', this)">
+                    <svg viewBox="0 0 24 24">
+                        <rect x="3" y="3" width="7" height="7" rx="1" />
+                        <rect x="14" y="3" width="7" height="7" rx="1" />
+                        <rect x="3" y="14" width="7" height="7" rx="1" />
+                        <rect x="14" y="14" width="7" height="7" rx="1" />
+                    </svg>
+                    Platform Overview
+                </button>
+                <button class="admin-nav-item" onclick="switchSection('inbox', this)">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M22 2H2v20l4-4h16V2z" />
+                        <line x1="6" y1="8" x2="18" y2="8" />
+                        <line x1="6" y1="12" x2="14" y2="12" />
+                    </svg>
+                    Executive Inbox <span id="navDeanBadge"
+                        style="margin-left:auto;font-size:10px;background:rgba(255,71,87,.2);color:#ff4757;padding:2px 7px;border-radius:10px;"></span>
+                </button>
+                <button class="admin-nav-item" onclick="switchSection('broadcast', this)">
+                    <svg viewBox="0 0 24 24">
+                        <path
+                            d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.82 12 19.79 19.79 0 0 1 1.73 3.37 2 2 0 0 1 3.71 1h3a2 2 0 0 1 2 1.72c.127.96.36 1.903.7 2.81a2 2 0 0 1-.45 2.11L7.91 8.91a16 16 0 0 0 6.09 6.09l1.08-1.08a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z" />
+                    </svg>
+                    Broadcast
+                </button>
+            </nav>
+            <div style="padding:16px 24px;border-top:1px solid var(--glass-border);">
+                <div style="display:flex;align-items:center;gap:10px;">
+                    <div
+                        style="width:36px;height:36px;border-radius:50%;overflow:hidden;border:2px solid rgba(var(--primary-rgb),.4);">
+                        <img src="https://api.dicebear.com/7.x/avataaars/svg?seed=AdminMona&backgroundColor=d1e8ff"
+                            style="width:100%;height:100%;object-fit:cover;">
+                    </div>
+                    <div>
+                        <div style="font-size:13px;font-weight:700;color:var(--text-main);">Prof. Mona Shalaby</div>
+                        <div style="font-size:11px;color:var(--text-muted);">Dean of College</div>
+                    </div>
+                    <button id="themeToggle" class="theme-toggle-btn" title="Theme"
+                        style="margin-left:auto;width:36px!important;height:36px!important;" aria-label="Toggle Theme">
+                        <svg class="sun-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <circle cx="12" cy="12" r="5" />
+                        </svg>
+                        <svg class="moon-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+                        </svg>
+                    </button>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main -->
+        <main class="admin-main">
+            <div class="admin-topbar">
+                <div class="admin-topbar-left">
+                    <div class="admin-page-title">Dean's Executive Portal</div>
+                    <div class="admin-page-sub">Platform Health, Analytics &amp; Communications</div>
+                </div>
+                <div class="admin-topbar-actions">
+                    <div style="font-size:13px;color:var(--text-muted);" id="deanDateTime"></div>
+                    <span class="live-status-chip"><span class="live-dot"></span>Live</span>
+                </div>
+            </div>
+
+            <!-- ── SECTION: OVERVIEW ── -->
+            <div id="section-overview">
+                <div class="kpi-grid blur-reveal">
+                    <div class="kpi-card k1">
+                        <div class="kpi-icon">👥</div>
+                        <div class="kpi-value" id="kpiUsers">—</div>
+                        <div class="kpi-label">Total Users</div>
+                        <div class="kpi-delta delta-up">↑ 12% this month</div>
+                    </div>
+                    <div class="kpi-card k2">
+                        <div class="kpi-icon">💬</div>
+                        <div class="kpi-value" id="kpiChats">—</div>
+                        <div class="kpi-label">Active Chats</div>
+                        <div class="kpi-delta delta-up">↑ 8% this week</div>
+                    </div>
+                    <div class="kpi-card k3">
+                        <div class="kpi-icon">⚠️</div>
+                        <div class="kpi-value" id="kpiEscalated">—</div>
+                        <div class="kpi-label">Escalated to Me</div>
+                        <div class="kpi-delta delta-down">↓ Needs Review</div>
+                    </div>
+                    <div class="kpi-card k4">
+                        <div class="kpi-icon">⚡</div>
+                        <div class="kpi-value">99.8%</div>
+                        <div class="kpi-label">Platform Uptime</div>
+                        <div class="kpi-delta delta-up">↑ Excellent</div>
+                    </div>
+                </div>
+
+                <div class="dean-two-col-grid" style="display:grid;grid-template-columns:1fr 1fr;gap:24px;">
+                    <div class="dean-panel">
+                        <div class="dean-panel-header">
+                            <div class="dean-panel-title">Platform Health</div>
+                        </div>
+                        <div class="dean-panel-body" id="healthChecks"></div>
+                    </div>
+                    <div class="dean-panel">
+                        <div class="dean-panel-header">
+                            <div class="dean-panel-title">Department Engagement</div>
+                        </div>
+                        <div class="dean-panel-body" id="deptBreakdown"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ── SECTION: ESCALATED ── -->
+            <div id="section-escalated" style="display:none;">
+                <div
+                    style="padding:12px 16px;background:rgba(255,71,87,.07);border:1px solid rgba(255,71,87,.2);border-radius:12px;font-size:13px;color:var(--text-muted);margin-bottom:24px;">
+                    These tickets have been fully escalated through the chain. As Dean, you have <strong
+                        style="color:#2ecc71;">final resolve authority</strong> — no further escalation path.
+                </div>
+                <div class="dean-panel">
+                    <div class="dean-panel-header">
+                        <div class="dean-panel-title">Tickets Escalated to Dean's Office</div>
+                        <span style="font-size:12px;color:#ff4757;font-weight:700;" id="escCount">—</span>
+                    </div>
+                    <div style="padding:20px;" id="deanEscalatedList"></div>
+                </div>
+            </div>
+
+            <!-- ── SECTION: BROADCAST ── -->
+            <div id="section-broadcast" style="display:none;">
+                <div class="dean-broadcast-grid" style="display:grid;grid-template-columns:1.3fr 1fr;gap:24px;">
+                    <div class="glass-broadcast-composer compose-announcement-container">
+                        <div class="gbc-header">
+                            <div class="gbc-title">Compose Announcement</div>
+                        </div>
+                        <div class="gbc-body">
+                            <input type="text" class="gbc-input" id="bcTitle" placeholder="Announcement title…" />
+                            <textarea class="gbc-input" id="bcContent"
+                                placeholder="Write your official announcement…"></textarea>
+
+                            <!-- PRIORITY -->
+                            <div class="bc-field-group">
+                                <div class="bc-field-label">Priority</div>
+                                <div class="bc-pill-group" id="priorityGroup">
+                                    <div class="bc-pill-indicator"></div>
+                                    <div class="bc-pill-option selected" data-pri="normal"
+                                        onclick="selectPriority(this)">Normal</div>
+                                    <div class="bc-pill-option" data-pri="important" onclick="selectPriority(this)">⚠️
+                                        Important</div>
+                                    <div class="bc-pill-option" data-pri="urgent" onclick="selectPriority(this)">
+                                        <span class="urgent-dot"></span> Urgent
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- AUDIENCE -->
+                            <div class="bc-field-group">
+                                <div class="bc-field-label">Audience</div>
+                                <div class="bc-pill-group" id="audienceGroup">
+                                    <div class="bc-pill-indicator"></div>
+                                    <div class="bc-pill-option selected" data-aud="all" onclick="selectAudience(this)">
+                                        All Members</div>
+                                    <div class="bc-pill-option" data-aud="students" onclick="selectAudience(this)">
+                                        Students Only</div>
+                                    <div class="bc-pill-option" data-aud="faculty" onclick="selectAudience(this)">
+                                        Faculty Only</div>
+                                </div>
+                            </div>
+
+                            <!-- TIMING + EXPIRY -->
+                            <div style="display:flex; gap:20px; flex-wrap:wrap;">
+                                <div style="flex:1; min-width: 160px;">
+                                    <div class="bc-field-label" style="margin-bottom:10px;">Timing</div>
+                                    <div class="bc-pill-group" id="timingGroup">
+                                        <div class="bc-pill-indicator"></div>
+                                        <div class="bc-pill-option selected" data-timing="now"
+                                            onclick="selectTiming(this)">Send Now</div>
+                                        <div class="bc-pill-option" data-timing="schedule" onclick="selectTiming(this)">
+                                            🕐 Schedule</div>
+                                    </div>
+                                    <!-- Hidden real radios for JS compatibility -->
+                                    <input type="radio" name="bcTiming" value="now" checked style="display:none;">
+                                    <input type="radio" name="bcTiming" value="schedule" style="display:none;">
+                                    <div id="bcScheduleWrap" style="display:none; margin-top:10px;">
+                                        <input type="datetime-local" class="gbc-input" id="bcScheduleDate"
+                                            style="padding: 10px; font-size: 13px;">
+                                    </div>
+                                </div>
+                                <div style="flex:1; min-width: 160px;">
+                                    <div class="bc-field-label" style="margin-bottom:10px;">Expires On (Optional)</div>
+                                    <input type="date" class="gbc-input" id="bcExpiryDate"
+                                        style="padding: 10px; font-size: 13px;">
+                                </div>
+                            </div>
+
+                            <div class="gbc-footer">
+                                <button class="gbc-btn-preview preview-button"
+                                    onclick="previewBroadcast()">Preview</button>
+                                <button class="gbc-btn-publish publish-button" id="bcPublishBtn"
+                                    onclick="publishBroadcast()">📢 Publish</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- HISTORY PANEL -->
+                    <div class="dean-panel"
+                        style="display:flex; flex-direction:column; max-height: calc(100vh - 120px);">
+                        <div class="dean-panel-header">
+                            <div class="dean-panel-title">Broadcast History</div>
+                            <span id="bcCount" style="font-size:11px;color:var(--text-muted);">—</span>
+                        </div>
+                        <div
+                            style="padding: 12px 20px; border-bottom: 1px solid var(--glass-border); display:flex; flex-direction:column; gap:10px;">
+                            <input type="text" class="gbc-input" id="bcSearchFilter"
+                                placeholder="🔍 Search broadcasts..." oninput="renderBroadcastHistory()"
+                                style="padding: 8px 12px; font-size: 13px; border-radius: 8px;">
+                            <div style="display:flex; gap:10px; position:relative;">
+                                <!-- Custom Audience Dropdown -->
+                                <!-- Hidden native select kept for JS value reading -->
+                                <select id="bcAudienceFilter" style="display:none;">
+                                    <option value="all">All Audiences</option>
+                                    <option value="students">Students Only</option>
+                                    <option value="faculty">Faculty Only</option>
+                                </select>
+                                <div class="bc-custom-select" id="bcAudienceDd" style="flex:1;"
+                                    data-target="bcAudienceFilter">
+                                    <div class="bc-select-trigger" onclick="toggleBcDropdown('bcAudienceDd')">
+                                        <span class="bc-select-label">All Audiences</span>
+                                        <svg class="bc-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                            stroke-width="2.5">
+                                            <polyline points="6 9 12 15 18 9" />
+                                        </svg>
+                                    </div>
+                                    <div class="bc-dropdown-panel">
+                                        <div class="bc-dropdown-item selected" data-value="all"
+                                            onclick="setBcFilter('bcAudienceDd','All Audiences','all')"><span>All
+                                                Audiences</span><span class="bc-check">✓</span></div>
+                                        <div class="bc-dropdown-item" data-value="students"
+                                            onclick="setBcFilter('bcAudienceDd','Students Only','students')">
+                                            <span>Students Only</span><span class="bc-check">✓</span></div>
+                                        <div class="bc-dropdown-item" data-value="faculty"
+                                            onclick="setBcFilter('bcAudienceDd','Faculty Only','faculty')"><span>Faculty
+                                                Only</span><span class="bc-check">✓</span></div>
+                                    </div>
+                                </div>
+
+                                <!-- Custom Date Dropdown -->
+                                <select id="bcDateFilter" style="display:none;">
+                                    <option value="any">Any Time</option>
+                                    <option value="week">This Week</option>
+                                    <option value="month">This Month</option>
+                                </select>
+                                <div class="bc-custom-select" id="bcDateDd" style="flex:1;" data-target="bcDateFilter">
+                                    <div class="bc-select-trigger" onclick="toggleBcDropdown('bcDateDd')">
+                                        <span class="bc-select-label">Any Time</span>
+                                        <svg class="bc-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                            stroke-width="2.5">
+                                            <polyline points="6 9 12 15 18 9" />
+                                        </svg>
+                                    </div>
+                                    <div class="bc-dropdown-panel">
+                                        <div class="bc-dropdown-item selected" data-value="any"
+                                            onclick="setBcFilter('bcDateDd','Any Time','any')"><span>Any
+                                                Time</span><span class="bc-check">✓</span></div>
+                                        <div class="bc-dropdown-item" data-value="week"
+                                            onclick="setBcFilter('bcDateDd','This Week','week')"><span>This
+                                                Week</span><span class="bc-check">✓</span></div>
+                                        <div class="bc-dropdown-item" data-value="month"
+                                            onclick="setBcFilter('bcDateDd','This Month','month')"><span>This
+                                                Month</span><span class="bc-check">✓</span></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="bc-history-scroll" id="bcHistory"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ── SECTION: INBOX (Embedded Split-Pane) ── -->
+            <div id="section-inbox" style="display:none;">
+                <div class="portal-inbox-shell" id="portalInboxShell">
+                    <!-- Left pane -->
+                    <aside class="ai-ticket-list-pane">
+                        <div class="ai-list-header">
+                            <div class="ai-list-title">Inbox <span class="ai-unread-badge" id="pInboxCount">0</span>
+                            </div>
+                            <div class="ai-filter-tabs">
+                                <button class="ai-filter-tab active" data-filter="all"
+                                    onclick="pFilterTickets(this)">All</button>
+                                <button class="ai-filter-tab" data-filter="unread"
+                                    onclick="pFilterTickets(this)">Unread</button>
+                                <button class="ai-filter-tab" data-filter="pending"
+                                    onclick="pFilterTickets(this)">Pending</button>
+                                <button class="ai-filter-tab" data-filter="resolved"
+                                    onclick="pFilterTickets(this)">Resolved</button>
+                            </div>
+                        </div>
+                        <div class="ai-ticket-list" id="pTicketList"></div>
+                    </aside>
+                    <!-- Right pane -->
+                    <div class="ai-convo-pane" id="pConvoPaneWrapper">
+                        <div class="ai-empty-state" id="pEmptyState">
+                            <div class="ai-empty-logo"><span class="uni">uni</span><span class="flow">flow</span></div>
+                            <div class="ai-empty-title">Dean's Executive Inbox</div>
+                            <div class="ai-empty-sub">Select a student inquiry from the list to review and reply.</div>
+                        </div>
+                        <div id="pActiveConvo"
+                            style="display:none;flex:1;flex-direction:column;justify-content:space-between;overflow:hidden;">
+                            <div class="ai-convo-header">
+                                <div class="ai-convo-header-left">
+                                    <div class="ai-convo-avatar" id="pConvoAvatar">S</div>
+                                    <div>
+                                        <div class="ai-convo-name" id="pConvoName">—</div>
+                                        <div class="ai-convo-sub" id="pConvoSub">—</div>
+                                    </div>
+                                </div>
+                                <div style="display:flex;gap:8px;">
+                                    <button class="ai-action-btn resolve" onclick="pMarkResolved()">Mark Resolved
+                                        ✓</button>
+                                    <button class="ai-action-btn" onclick="pEscalate()">Escalate ↑</button>
+                                </div>
+                            </div>
+                            <div class="ai-message-area" id="pMessageArea"></div>
+                            <div class="ai-reply-area">
+                                <div class="ai-reply-label">Reply as Dean</div>
+                                <div class="ai-reply-box">
+                                    <textarea id="pReplyTextarea" class="ai-reply-textarea"
+                                        placeholder="Type your official reply here…" maxlength="1000"
+                                        oninput="pUpdateCharCount()" onkeydown="pHandleReplyKey(event)"></textarea>
+                                    <button class="ai-send-btn" onclick="pSendReply()">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                                            stroke-linecap="round">
+                                            <line x1="22" y1="2" x2="11" y2="13" />
+                                            <polygon points="22 2 15 22 11 13 2 9 22 2" />
+                                        </svg>
+                                        Send Reply
+                                    </button>
+                                </div>
+                                <div class="ai-char-counter" id="pCharCounter">0 / 1000</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <div id="toast-container"></div>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" defer></script>
+    <script src="script.js" defer></script>
+    <script src="enhancements.js" defer></script>
+    <script>
+        const MY_ROLE = 'dean';
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const now = new Date();
+            const el = document.getElementById('deanDateTime');
+            if (el) el.textContent = now.toLocaleString('en-EG', { weekday: 'short', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+            loadKPIs();
+            renderHealthChecks();
+            renderDeptBreakdown();
+            renderEscalated();
+            renderBroadcastHistory();
+        });
+
+        function loadKPIs() {
+            const stats = DB.getPlatformStats();
+            const myTkts = DB.getTasksByRole(MY_ROLE);
+            document.getElementById('kpiUsers').textContent = stats.totalUsers;
+            document.getElementById('kpiChats').textContent = stats.activeChats;
+            document.getElementById('kpiEscalated').textContent = myTkts.length;
+            const nb = document.getElementById('navDeanBadge');
+            if (nb) nb.textContent = myTkts.length || '';
+        }
+
+        function switchSection(name, btn) {
+            ['overview', 'escalated', 'broadcast', 'inbox'].forEach(s => {
+                const el = document.getElementById('section-' + s);
+                if (el) el.style.display = s === name ? '' : 'none';
+            });
+            document.querySelectorAll('.admin-nav-item').forEach(b => b.classList.remove('active'));
+            if (btn) btn.classList.add('active');
+            if (name === 'escalated') renderEscalated();
+            if (name === 'broadcast') renderBroadcastHistory();
+            if (name === 'inbox') pRenderTicketList(pCurrentFilter);
+        }
+
+        function renderEscalated() {
+            // RBAC: only dean-assigned tickets
+            const tkts = DB.getTasksByRole(MY_ROLE);
+            const escCount = document.getElementById('escCount');
+            if (escCount) escCount.textContent = tkts.length + ' case' + (tkts.length !== 1 ? 's' : '') + ' require attention';
+            const cont = document.getElementById('deanEscalatedList');
+            if (!cont) return;
+            cont.innerHTML = '';
+            if (tkts.length === 0) {
+                cont.innerHTML = '<div style="text-align:center;padding:50px;color:var(--text-muted);">No escalated cases. All clear!</div>';
+                return;
+            }
+            tkts.forEach(t => {
+                const priColor = t.priority === 'high' ? '#ff4757' : t.priority === 'medium' ? '#f6b93b' : '#2ecc71';
+                const card = document.createElement('div');
+                card.className = 'escalated-card clickable-ticket';
+                card.id = 'tkt-' + t.id;
+                card.title = 'Click to open in Inbox';
+                card.innerHTML = `
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;">
+                <div style="flex:1;cursor:pointer;" onclick="openTicketFromDashboard('${t.id}')">
+                    <div class="task-subject">${escHtml(t.subject)}</div>
+                    <div class="task-meta">Student: <code style="color:var(--primary-color);">${t.studentId}</code> · Escalated ${t.escalatedAt || t.updatedAt} · <span style="color:${priColor};font-weight:700;">${t.priority.toUpperCase()}</span></div>
+                    <div style="font-size:13px;color:var(--text-muted);">${escHtml(t.description)}</div>
+                    <div style="font-size:11px;color:var(--ai-accent,var(--primary-color));margin-top:8px;display:flex;align-items:center;gap:4px;"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 2H2v20l4-4h16V2z"/></svg> Open in Inbox →</div>
+                </div>
+                <button class="admin-mini-btn btn-resolve-dean" onclick="event.stopPropagation();deanResolve('${t.id}')">✓ Resolve</button>
+            </div>
+        `;
+                cont.appendChild(card);
+            });
+        }
+
+        function deanResolve(id) {
+            DB.resolveTicket(id);
+            document.getElementById('tkt-' + id)?.remove();
+            loadKPIs();
+            if (window.ufToast) window.ufToast("Case resolved by Dean's authority.", 'success', 3000);
+        }
+
+        function renderHealthChecks() {
+            const checks = [
+                { name: 'Chat Service', status: 'Operational', cls: 'health-green' },
+                { name: 'Authentication', status: 'Operational', cls: 'health-green' },
+                { name: 'Database', status: 'Operational', cls: 'health-green' },
+                { name: 'File Storage', status: 'Degraded', cls: 'health-amber' },
+                { name: 'AI Routing', status: 'Operational', cls: 'health-green' },
+            ];
+            const cont = document.getElementById('healthChecks');
+            cont.innerHTML = checks.map(c => `
+        <div class="health-row">
+            <span style="color:var(--text-muted);">${c.name}</span>
+            <span class="${c.cls}">${c.status === 'Operational' ? '● ' : '▲ '}${c.status}</span>
+        </div>
+    `).join('');
+        }
+
+        function renderDeptBreakdown() {
+            const depts = [
+                { name: 'CS', pct: 85 }, { name: 'SE', pct: 70 }, { name: 'AI', pct: 60 },
+                { name: 'IS', pct: 55 }, { name: 'Math', pct: 40 },
+            ];
+            const cont = document.getElementById('deptBreakdown');
+            cont.innerHTML = depts.map(d => `
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;">
+            <div style="width:50px;font-size:12px;color:var(--text-muted);text-align:right;">${d.name}</div>
+            <div style="flex:1;height:22px;background:rgba(var(--primary-rgb),.08);border-radius:6px;overflow:hidden;">
+                <div style="height:100%;background:linear-gradient(90deg,var(--secondary-color),var(--primary-color));border-radius:6px;width:${d.pct}%;display:flex;align-items:center;padding-left:8px;font-size:10px;font-weight:700;color:#fff;">${d.pct}%</div>
+            </div>
+        </div>
+    `).join('');
+        }
+
+        let selectedAudience = 'all';
+        let selectedPriority = 'normal';
+        let editingBroadcastId = null;
+        let retractedData = null;
+
+        /* ── Pill Group Helper ──────────────────────────────────────── */
+        function updatePillIndicator(group) {
+            const selected = group.querySelector('.bc-pill-option.selected');
+            const indicator = group.querySelector('.bc-pill-indicator');
+            if (!selected || !indicator) return;
+            indicator.style.width = selected.offsetWidth + 'px';
+            indicator.style.left = (selected.offsetLeft) + 'px';
+        }
+
+        function selectPriority(el) {
+            const group = document.getElementById('priorityGroup');
+            group.querySelectorAll('.bc-pill-option').forEach(o => o.classList.remove('selected'));
+            el.classList.add('selected');
+            selectedPriority = el.dataset.pri;
+            updatePillIndicator(group);
+        }
+
+        function selectAudience(el) {
+            const group = document.getElementById('audienceGroup');
+            group.querySelectorAll('.bc-pill-option').forEach(o => o.classList.remove('selected'));
+            el.classList.add('selected');
+            selectedAudience = el.dataset.aud;
+            updatePillIndicator(group);
+        }
+
+        function selectTiming(el) {
+            const group = document.getElementById('timingGroup');
+            group.querySelectorAll('.bc-pill-option').forEach(o => o.classList.remove('selected'));
+            el.classList.add('selected');
+            updatePillIndicator(group);
+            // Sync hidden radio
+            const val = el.dataset.timing;
+            document.querySelector(`input[name="bcTiming"][value="${val}"]`).checked = true;
+            toggleScheduleOptions();
+        }
+
+        function toggleScheduleOptions() {
+            const isSchedule = document.querySelector('input[name="bcTiming"]:checked').value === 'schedule';
+            document.getElementById('bcScheduleWrap').style.display = isSchedule ? 'block' : 'none';
+            document.getElementById('bcPublishBtn').innerHTML = editingBroadcastId ? '💾 Save Changes' : (isSchedule ? '🕐 Schedule Broadcast' : '📢 Publish');
+        }
+
+        /* ── Custom Dropdown Logic ─────────────────────────────────────── */
+        function toggleBcDropdown(ddId) {
+            const dd = document.getElementById(ddId);
+            const isOpen = dd.classList.contains('open');
+            // Close all others
+            document.querySelectorAll('.bc-custom-select.open').forEach(el => el.classList.remove('open'));
+            if (!isOpen) dd.classList.add('open');
+        }
+
+        function setBcFilter(ddId, label, value) {
+            const dd = document.getElementById(ddId);
+            dd.querySelector('.bc-select-label').textContent = label;
+            dd.querySelectorAll('.bc-dropdown-item').forEach(item => {
+                item.classList.toggle('selected', item.dataset.value === value);
+            });
+            dd.classList.remove('open');
+            // Sync hidden native select
+            const targetId = dd.dataset.target;
+            if (targetId) {
+                const sel = document.getElementById(targetId);
+                if (sel) sel.value = value;
+            }
+            renderBroadcastHistory();
+        }
+
+        // Click outside to close any open dropdown
+        document.addEventListener('click', function (e) {
+            if (!e.target.closest('.bc-custom-select')) {
+                document.querySelectorAll('.bc-custom-select.open').forEach(el => el.classList.remove('open'));
+            }
+        });
+
+        // Init pill indicators after DOM ready
+        document.addEventListener('DOMContentLoaded', function () {
+            ['priorityGroup', 'audienceGroup', 'timingGroup'].forEach(id => {
+                const g = document.getElementById(id);
+                if (g) updatePillIndicator(g);
+            });
+        });
+
+        function previewBroadcast() {
+            const title = document.getElementById('bcTitle').value.trim();
+            const content = document.getElementById('bcContent').value.trim();
+            if (!title || !content) { if (window.ufToast) window.ufToast('Fill in title and content.', 'error', 2000); return; }
+            document.getElementById('prevTitle').textContent = title;
+            document.getElementById('prevContent').textContent = content;
+            document.getElementById('prevAudience').textContent = selectedAudience === 'all' ? 'All Members' : selectedAudience;
+            document.getElementById('previewModal').classList.add('active');
+        }
+
+        function editBroadcastUi(id) {
+            const broadcasts = DB.getAllBroadcasts();
+            const bc = broadcasts.find(b => b.id === id);
+            if (!bc) return;
+
+            editingBroadcastId = id;
+            document.getElementById('bcTitle').value = bc.title;
+            document.getElementById('bcContent').value = bc.content;
+
+            if (bc.expiryDate) {
+                document.getElementById('bcExpiryDate').value = bc.expiryDate.split('T')[0];
+            } else {
+                document.getElementById('bcExpiryDate').value = '';
+            }
+
+            if (bc.scheduleDate) {
+                document.querySelector('input[name="bcTiming"][value="schedule"]').checked = true;
+                document.getElementById('bcScheduleDate').value = bc.scheduleDate.slice(0, 16);
+                // Sync timing pill
+                const schedulePill = document.querySelector('#timingGroup [data-timing="schedule"]');
+                if (schedulePill) selectTiming(schedulePill);
+            } else {
+                document.querySelector('input[name="bcTiming"][value="now"]').checked = true;
+                document.getElementById('bcScheduleDate').value = '';
+                const nowPill = document.querySelector('#timingGroup [data-timing="now"]');
+                if (nowPill) selectTiming(nowPill);
+            }
+
+            selectedPriority = bc.priority || 'normal';
+            const priGroup = document.getElementById('priorityGroup');
+            priGroup.querySelectorAll('.bc-pill-option').forEach(o => {
+                o.classList.toggle('selected', o.dataset.pri === selectedPriority);
+            });
+            updatePillIndicator(priGroup);
+
+            selectedAudience = bc.audience || 'all';
+            const audGroup = document.getElementById('audienceGroup');
+            audGroup.querySelectorAll('.bc-pill-option').forEach(o => {
+                o.classList.toggle('selected', o.dataset.aud === selectedAudience);
+            });
+            updatePillIndicator(audGroup);
+
+            toggleScheduleOptions();
+            document.querySelector('.glass-broadcast-composer').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function retractBroadcastUi(id) {
+            const card = document.getElementById('bc-item-' + id);
+            if (card) card.classList.add('fade-out');
+
+            setTimeout(() => {
+                const broadcasts = DB.getAllBroadcasts();
+                retractedData = broadcasts.find(b => b.id === id);
+                if (DB.retractBroadcast(id)) {
+                    renderBroadcastHistory();
+                    if (window.ufToast) {
+                        const t = document.createElement('div');
+                        t.className = 'uf-toast success';
+                        t.style.display = 'flex';
+                        t.style.alignItems = 'center';
+                        t.style.gap = '12px';
+                        t.innerHTML = `<span>Announcement retracted.</span> <button onclick="undoRetract()" style="background:rgba(255,255,255,0.2);border:none;color:#fff;padding:4px 10px;border-radius:4px;cursor:pointer;font-weight:700;">Undo</button>`;
+                        document.body.appendChild(t);
+                        setTimeout(() => t.style.opacity = '1', 10);
+                        setTimeout(() => { t.style.opacity = '0'; setTimeout(() => t.remove(), 300); }, 4000);
+                    }
+                }
+            }, 400);
+        }
+
+        function undoRetract() {
+            if (retractedData) {
+                const broadcasts = DB.getAllBroadcasts();
+                broadcasts.unshift(retractedData);
+                localStorage.setItem('uf_broadcasts', JSON.stringify(broadcasts));
+                renderBroadcastHistory();
+                retractedData = null;
+                if (window.ufToast) window.ufToast('Retraction undone.', 'success', 2000);
+            }
+        }
+
+        function togglePin(id) {
+            DB.togglePinBroadcast(id);
+            renderBroadcastHistory();
+        }
+
+        function publishBroadcast() {
+            const title = document.getElementById('bcTitle').value.trim();
+            const content = document.getElementById('bcContent').value.trim();
+            if (!title || !content) { if (window.ufToast) window.ufToast('Fill in title and content.', 'error', 2000); return; }
+
+            const isSchedule = document.querySelector('input[name="bcTiming"]:checked').value === 'schedule';
+            const scheduleDateVal = document.getElementById('bcScheduleDate').value;
+            const scheduleDate = isSchedule && scheduleDateVal ? new Date(scheduleDateVal).toISOString() : null;
+
+            const expiryDateVal = document.getElementById('bcExpiryDate').value;
+            const expiryDate = expiryDateVal ? new Date(expiryDateVal).toISOString() : null;
+
+            if (editingBroadcastId) {
+                DB.editBroadcast(editingBroadcastId, {
+                    title, content, audience: selectedAudience, priority: selectedPriority, scheduleDate, expiryDate
+                });
+                if (window.ufToast) window.ufToast('Changes saved.', 'success', 3000);
+                editingBroadcastId = null;
+            } else {
+                DB.publishBroadcast(title, content, selectedAudience, selectedPriority, scheduleDate, expiryDate);
+                if (window.ufToast) window.ufToast(isSchedule ? 'Announcement scheduled!' : 'Announcement published!', 'success', 3500);
+            }
+
+            document.getElementById('bcTitle').value = '';
+            document.getElementById('bcContent').value = '';
+            document.getElementById('bcExpiryDate').value = '';
+            document.getElementById('bcScheduleDate').value = '';
+            document.querySelector('input[name="bcTiming"][value="now"]').checked = true;
+
+            const nowPill = document.querySelector('#timingGroup [data-timing="now"]');
+            if (nowPill) selectTiming(nowPill);
+
+            const normalPri = document.querySelector('#priorityGroup [data-pri="normal"]');
+            if (normalPri) selectPriority(normalPri);
+
+            const allAud = document.querySelector('#audienceGroup [data-aud="all"]');
+            if (allAud) selectAudience(allAud);
+
+            renderBroadcastHistory();
+        }
+
+        function renderBroadcastHistory() {
+            let broadcasts = DB.getAllBroadcasts();
+            const cont = document.getElementById('bcHistory');
+            const bcCount = document.getElementById('bcCount');
+
+            const search = (document.getElementById('bcSearchFilter')?.value || '').toLowerCase();
+            const audFilter = document.getElementById('bcAudienceFilter')?.value || 'all';
+            const dateFilter = document.getElementById('bcDateFilter')?.value || 'any';
+
+            if (search) {
+                broadcasts = broadcasts.filter(b => b.title.toLowerCase().includes(search) || b.content.toLowerCase().includes(search));
+            }
+            if (audFilter !== 'all') {
+                broadcasts = broadcasts.filter(b => b.audience === audFilter);
+            }
+            if (dateFilter !== 'any') {
+                const now = new Date();
+                broadcasts = broadcasts.filter(b => {
+                    if (dateFilter === 'week' || dateFilter === 'month') return true;
+                    return true;
+                });
+            }
+
+            broadcasts.sort((a, b) => {
+                if (a.pinned && !b.pinned) return -1;
+                if (!a.pinned && b.pinned) return 1;
+                return 0;
+            });
+
+            if (bcCount) bcCount.textContent = broadcasts.length + ' item' + (broadcasts.length !== 1 ? 's' : '');
+            if (!cont) return;
+            cont.innerHTML = '';
+
+            if (broadcasts.length === 0) {
+                cont.innerHTML = '<div style="padding: 30px; text-align: center; color: var(--text-muted);">No broadcasts found.</div>';
+                return;
+            }
+
+            const now = new Date();
+
+            broadcasts.forEach(bc => {
+                const isScheduled = bc.scheduleDate && new Date(bc.scheduleDate) > now;
+                const isExpired = bc.expiryDate && new Date(bc.expiryDate) < now;
+
+                const audLabel = bc.audience === 'all' ? 'All' : bc.audience === 'students' ? 'Students' : 'Faculty';
+                const audCol = bc.audience === 'students' ? 'rgba(46,204,113,.15);color:#2ecc71;border:1px solid rgba(46,204,113,.3)' : 'rgba(var(--primary-rgb),.15);color:var(--primary-color);border:1px solid rgba(var(--primary-rgb),.3)';
+
+                let priBorder = '';
+                let priDot = '';
+                if (bc.priority === 'important') priBorder = 'border-left: 4px solid #f6b93b; padding-left: 10px;';
+                if (bc.priority === 'urgent') {
+                    priBorder = 'border-left: 4px solid #e55039; padding-left: 10px;';
+                    priDot = '<div style="width:8px;height:8px;border-radius:50%;background:#e55039;animation:pulse 1.5s infinite;margin-right:6px;display:inline-block;"></div>';
+                }
+
+                const item = document.createElement('div');
+                item.className = 'bc-item ' + (isExpired ? 'expired-dim' : '');
+                item.id = 'bc-item-' + bc.id;
+
+                let timeLabel = bc.publishedAt;
+                if (isScheduled) {
+                    timeLabel = `🕐 Scheduled for ${new Date(bc.scheduleDate).toLocaleString('en-EG', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}`;
+                }
+
+                item.innerHTML = `
+            <div style="display:flex; padding: 12px 0; border-bottom: 1px solid rgba(255,255,255,0.05); ${priBorder}">
+                <div style="flex:1;">
+                    <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;flex-wrap:wrap;">
+                        ${priDot}
+                        <span style="font-size:15px;font-weight:700;color:var(--text-main);">${escHtml(bc.title)}</span>
+                        ${bc.pinned ? '<span style="font-size:10px;padding:2px 8px;border-radius:10px;background:rgba(246,185,59,.15);color:#f6b93b;border:1px solid rgba(246,185,59,.3);cursor:pointer;" onclick="togglePin(\'' + bc.id + '\')">📌 Pinned</span>' : '<span style="font-size:10px; opacity:0.3; cursor:pointer;" onclick="togglePin(\'' + bc.id + '\')">📌</span>'}
+                        ${isExpired ? '<span style="font-size:10px;padding:2px 8px;border-radius:10px;background:rgba(255,255,255,.1);color:var(--text-muted);border:1px solid rgba(255,255,255,.2);">Expired</span>' : ''}
+                        <span style="font-size:10px;padding:2px 8px;border-radius:10px;background:${audCol};">${audLabel}</span>
+                    </div>
+                    <div style="font-size:11px;color:var(--text-muted);margin-bottom:8px;">${bc.publishedBy} · ${timeLabel}</div>
+                    <div style="font-size:13px;color:var(--text-muted);line-height:1.5;">${escHtml(bc.content)}</div>
+                </div>
+                
+                <div class="bc-action-menu">
+                    <button class="bc-action-btn" onclick="editBroadcastUi('${bc.id}')">Edit</button>
+                    <button class="bc-action-btn retract" onclick="retractBroadcastUi('${bc.id}')">Retract</button>
+                </div>
+            </div>
+        `;
+                cont.appendChild(item);
+            });
+        }
+
+        function escHtml(t) { const d = document.createElement('div'); d.appendChild(document.createTextNode(t)); return d.innerHTML; }
+
+        /* ================================================================
+           UX BRIDGE: Open ticket from Dashboard → Inbox
+        ================================================================ */
+        function openTicketFromDashboard(dbTicketId) {
+            // Switch to inbox section
+            const inboxBtn = document.querySelector('.admin-nav-item:not(.active)[onclick*="inbox"]');
+            switchSection('inbox', inboxBtn || document.querySelector('[onclick*="inbox"]'));
+            // Try to find matching ticket in the inbox data by subject
+            const dbTkt = DB.getTasksByRole(MY_ROLE).find(t => t.id === dbTicketId);
+            const subject = dbTkt ? dbTkt.subject : '';
+            // Find matching inbox ticket or open first unread
+            const match = P_TICKETS.find(t => t.subject === subject) || P_TICKETS.find(t => t.status === 'unread') || P_TICKETS[0];
+            if (match) pOpenTicket(match.id);
+            if (window.ufToast) window.ufToast('Opened in Executive Inbox', 'success', 2000);
+        }
+
+        /* ================================================================
+           EMBEDDED INBOX LOGIC (Prefixed with p_ to avoid conflicts)
+        ================================================================ */
+        var P_TICKETS = [
+            {
+                id: 'p001', status: 'unread', sender: 'Student #482', subject: 'Re-enrollment Verification Issue',
+                preview: 'My student ID keeps getting rejected during enrollment check…', time: '10:42 AM',
+                messages: [
+                    { from: 'student', text: 'Hello, I am having trouble verifying my student ID during re-enrollment. The portal says my profile is "awaiting verification" but I submitted all documents 3 weeks ago.', time: '10:36 AM' },
+                    { from: 'student', text: 'Is there anything I can do to expedite the process? My course registration deadline is in 2 days.', time: '10:38 AM' }
+                ]
+            },
+            {
+                id: 'p002', status: 'pending', sender: 'Student #109', subject: 'Medical Leave Petition',
+                preview: 'I need to submit a formal medical leave request for this semester…', time: 'Yesterday',
+                messages: [
+                    { from: 'student', text: 'Good afternoon. I need to formally request a medical leave for this semester. I have been diagnosed with a condition that prevents me from attending in-person classes.', time: 'Yesterday 2:14 PM' },
+                    { from: 'admin', text: 'Thank you for reaching out. We have received your documentation. Please allow 3-5 business days for our medical committee to review your petition.', time: 'Yesterday 4:00 PM' },
+                    { from: 'student', text: 'Thank you! Should I also inform my professors directly, or will the office handle communication?', time: 'Yesterday 4:22 PM' }
+                ]
+            },
+            {
+                id: 'p003', status: 'unread', sender: 'Student #731', subject: 'Grade Dispute — Data Structures',
+                preview: 'I believe my final exam grade was calculated incorrectly…', time: '9:15 AM',
+                messages: [
+                    { from: 'student', text: 'I received a 61 in Data Structures but based on the marking rubric, I should have received at least 74. Question 3 Part B was graded as 0 but my answer matches the model answer exactly.', time: '9:15 AM' }
+                ]
+            },
+            {
+                id: 'p004', status: 'pending', sender: 'Student #204', subject: 'Scholarship Eligibility Query',
+                preview: 'I wanted to ask about the merit scholarship criteria for next year…', time: 'Mon',
+                messages: [
+                    { from: 'student', text: 'I am currently ranked 3rd in my department and wanted to know if I am eligible for the merit scholarship for the upcoming academic year.', time: 'Mon 11:00 AM' },
+                    { from: 'admin', text: 'Hello! Yes, you are eligible based on your ranking. The scholarship portal will be updated by end of month.', time: 'Mon 1:30 PM' }
+                ]
+            },
+            {
+                id: 'p005', status: 'resolved', sender: 'Student #055', subject: 'Transcript Request',
+                preview: "My official transcript hasn't arrived yet despite paying the fee…", time: 'Last Week',
+                messages: [
+                    { from: 'student', text: 'I paid the transcript fee (Receipt #TR-2882) on April 1st. It has been 11 days with no delivery.', time: 'Apr 1' },
+                    { from: 'admin', text: 'We sincerely apologize. We have located your request and escalated it to the registrar. Your transcript will be dispatched within 24 hours.', time: 'Apr 3' },
+                    { from: 'student', text: 'Received it this morning. Thank you!', time: 'Apr 4' }
+                ]
+            }
+        ];
+
+        var pActiveTicketId = null;
+        var pCurrentFilter = 'all';
+
+        function pRenderTicketList(filter) {
+            const list = document.getElementById('pTicketList');
+            if (!list) return;
+            const filtered = filter === 'all' ? P_TICKETS : P_TICKETS.filter(t => t.status === filter);
+            list.innerHTML = '';
+            filtered.forEach(ticket => {
+                const item = document.createElement('div');
+                item.className = 'ai-ticket-item' + (ticket.id === pActiveTicketId ? ' active' : '');
+                item.dataset.id = ticket.id;
+                item.onclick = () => pOpenTicket(ticket.id);
+                item.innerHTML =
+                    `<div class="ai-ticket-avatar ${ticket.status}">S<div class="ai-status-indicator ${ticket.status}"></div></div>` +
+                    `<div class="ai-ticket-body"><div class="ai-ticket-sender">${ticket.sender}</div><div class="ai-ticket-preview">${escHtml(ticket.preview)}</div></div>` +
+                    `<div class="ai-ticket-meta"><span class="ai-ticket-time">${ticket.time}</span><span class="ai-ticket-tag ${ticket.status}">${ticket.status.charAt(0).toUpperCase() + ticket.status.slice(1)}</span></div>`;
+                list.appendChild(item);
+            });
+            const unread = P_TICKETS.filter(t => t.status === 'unread').length;
+            const badge = document.getElementById('pInboxCount');
+            if (badge) badge.textContent = P_TICKETS.length;
+            const navBadge = document.getElementById('navDeanBadge');
+            if (navBadge) navBadge.textContent = unread || '';
+        }
+
+        function pOpenTicket(id) {
+            const ticket = P_TICKETS.find(t => t.id === id);
+            if (!ticket) return;
+            pActiveTicketId = ticket.id;
+            if (ticket.status === 'unread') { ticket.status = 'pending'; pRenderTicketList(pCurrentFilter); }
+            else { document.querySelectorAll('#pTicketList .ai-ticket-item').forEach(el => el.classList.toggle('active', el.dataset.id === id)); }
+            document.getElementById('pEmptyState').style.display = 'none';
+            const cv = document.getElementById('pActiveConvo');
+            cv.style.display = 'flex';
+            const avatar = document.getElementById('pConvoAvatar');
+            avatar.textContent = 'S';
+            avatar.className = 'ai-convo-avatar ' + ticket.status;
+            document.getElementById('pConvoName').textContent = ticket.sender;
+            document.getElementById('pConvoSub').textContent = ticket.subject + ' · Case #' + ticket.id.toUpperCase();
+            pRenderConversation(ticket);
+        }
+
+        function pRenderConversation(ticket) {
+            const area = document.getElementById('pMessageArea');
+            area.innerHTML = '';
+            const dateRow = document.createElement('div');
+            dateRow.className = 'ai-date-row';
+            dateRow.innerHTML = `<span class="ai-date-chip">${escHtml(ticket.time)}</span>`;
+            area.appendChild(dateRow);
+            ticket.messages.forEach(msg => {
+                const row = document.createElement('div');
+                row.className = 'ai-msg-row ' + (msg.from === 'admin' ? 'from-admin' : 'from-student');
+                row.innerHTML =
+                    `<div class="ai-msg-meta"><span class="ai-msg-sender">${msg.from === 'admin' ? 'Dean' : ticket.sender}</span><span class="ai-msg-time">${msg.time}</span></div>` +
+                    `<div class="ai-msg-bubble">${escHtml(msg.text)}</div>`;
+                area.appendChild(row);
+            });
+            area.scrollTop = area.scrollHeight;
+        }
+
+        window.pFilterTickets = function (btn) {
+            document.querySelectorAll('.ai-filter-tab').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            pCurrentFilter = btn.dataset.filter;
+            pRenderTicketList(pCurrentFilter);
+        };
+        window.pMarkResolved = function () {
+            const t = P_TICKETS.find(t => t.id === pActiveTicketId);
+            if (!t) return;
+            t.status = 'resolved';
+            pRenderTicketList(pCurrentFilter);
+            if (window.ufToast) window.ufToast('Ticket marked as resolved.', 'success');
+        };
+        window.pEscalate = function () {
+            if (window.ufToast) window.ufToast('Ticket has been escalated.', 'info', 3000);
+        };
+        window.pSendReply = function () {
+            const ta = document.getElementById('pReplyTextarea');
+            const text = ta.value.trim();
+            if (!text) { if (window.ufToast) window.ufToast('Please type a reply first.', 'error', 2000); return; }
+            const t = P_TICKETS.find(t => t.id === pActiveTicketId);
+            if (!t) return;
+            const now = new Date();
+            const timeStr = now.getHours().toString().padStart(2, '0') + ':' + now.getMinutes().toString().padStart(2, '0');
+            t.messages.push({ from: 'admin', text, time: 'Just now · ' + timeStr });
+            ta.value = ''; pUpdateCharCount();
+            pRenderConversation(t); pRenderTicketList(pCurrentFilter);
+            if (window.ufToast) window.ufToast('Reply sent to ' + t.sender + '.', 'success', 2500);
+        };
+        window.pHandleReplyKey = function (e) {
+            if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); pSendReply(); }
+        };
+        window.pUpdateCharCount = function () {
+            const ta = document.getElementById('pReplyTextarea');
+            const counter = document.getElementById('pCharCounter');
+            if (!ta || !counter) return;
+            const len = ta.value.length;
+            counter.textContent = len + ' / 1000';
+            counter.className = 'ai-char-counter' + (len > 900 ? (len >= 1000 ? ' limit' : ' warn') : '');
+        };
+    </script>
+</body>
+
+</html>

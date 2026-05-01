@@ -1,0 +1,529 @@
+    <!DOCTYPE html>
+    <html lang="en" data-theme="light">
+    <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Uni-Flow Admin Inbox – Two-way student ticketing system with broadcast banner." />
+    <title>Admin Inbox – uniflow</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css" />
+    <script src="db.js"></script>
+    <script>
+    // Anti-flash theme guard
+    (function(){ document.documentElement.setAttribute('data-theme', localStorage.getItem('theme') || 'light'); })();
+    </script>
+    <link rel="stylesheet" href="admin-style.css">
+    </head>
+    <body class="ai-body">
+    <!-- Background Mesh Layout -->
+    <div id="liquid-ether-container"></div>
+    <canvas id="particle-network-canvas"></canvas>
+
+    <!-- ================================================================
+        COMPONENT 1: GLOBAL BROADCAST BANNER
+        Drop this block at the VERY TOP of any page's <body>
+    ================================================================ -->
+    <div class="broadcast-banner" id="broadcastBanner" role="alert" aria-live="polite">
+    <!-- Megaphone icon -->
+    <div class="bb-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M3 11l19-9-9 19-2-8-8-2z"/>
+        </svg>
+    </div>
+
+    <!-- Priority label -->
+    <span class="bb-label">Dean's Notice</span>
+
+    <!-- Announcement content -->
+    <div class="bb-content">
+        <div class="bb-title" id="bbTitle">URGENT: Final Exam Schedule Change — Semester 2</div>
+        <div class="bb-sub" id="bbSub">The final exam timetable has been revised. Please check the portal for updated dates before registering.</div>
+    </div>
+
+    <!-- Meta: who published, when -->
+    <div class="bb-meta" id="bbMeta">Dean's Office · Today, 10:42 AM</div>
+
+    <!-- Dismiss button -->
+    <button class="bb-close" id="bbClose" aria-label="Dismiss announcement" title="Dismiss">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+        <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+        </svg>
+    </button>
+    </div>
+
+    <!-- ================================================================
+        PRIMARY GLASS LAYOUT WRAPPER 
+    ================================================================ -->
+    <main class="ai-glass-layout">
+
+    <!-- ================================================================
+        ADMIN TOP-BAR (Now an inside header)
+    ================================================================ -->
+    <div class="ai-topbar">
+        <div class="ai-topbar-left-group">
+        <a class='ai-back-btn' href='/student-affairs.html' title='Back to Dashboard'>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="15 18 9 12 15 6"></polyline>
+            </svg>
+        </a>
+        <a class='ai-topbar-logo' href='/student-affairs.html'>
+            <span class="uni">uni</span><span class="flow">flow</span>
+        </a>
+        </div>
+    <div class="ai-topbar-center">
+        <div class="ai-topbar-title">Administration Inbox</div>
+        <div class="ai-topbar-sub">Two-way student support &amp; ticketing</div>
+    </div>
+    <div class="ai-topbar-actions">
+        <span class="ai-tag">
+        <span style="width:7px;height:7px;border-radius:50%;background:var(--ai-unread-dot);"></span>
+        <span id="inboxUnreadCount">3 Unread</span>
+        </span>
+        <!-- Theme toggle -->
+        <button class="ai-theme-btn" id="aiThemeBtn" aria-label="Toggle theme">
+        <svg id="aiMoonIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+        </svg>
+        <svg id="aiSunIcon"  viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="display:none;">
+            <circle cx="12" cy="12" r="5"/>
+            <line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/>
+            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/>
+            <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/>
+        </svg>
+        </button>
+    </div>
+    </div>
+
+    <!-- ================================================================
+        COMPONENT 2: TWO-WAY ADMIN INBOX (Split-Pane)
+    ================================================================ -->
+    <div class="ai-inbox-shell">
+
+    <!-- ── LEFT PANE: Ticket List ──────────────────────────── -->
+    <aside class="ai-ticket-list-pane">
+        <div class="ai-list-header">
+        <div class="ai-list-title">
+            Inbox
+            <span class="ai-unread-badge" id="ticketCount">7</span>
+        </div>
+        <div class="ai-filter-tabs">
+            <button class="ai-filter-tab active" data-filter="all"      onclick="filterTickets(this)">All</button>
+            <button class="ai-filter-tab"        data-filter="unread"   onclick="filterTickets(this)">Unread</button>
+            <button class="ai-filter-tab"        data-filter="pending"  onclick="filterTickets(this)">Pending</button>
+            <button class="ai-filter-tab"        data-filter="resolved" onclick="filterTickets(this)">Resolved</button>
+        </div>
+        </div>
+        <div class="ai-ticket-list" id="ticketList">
+        <!-- JS rendered -->
+        </div>
+    </aside>
+
+    <!-- ── RIGHT PANE: Active Conversation ────────────────── -->
+    <div class="ai-convo-pane" id="convoPaneWrapper">
+
+        <!-- Empty state shown when no ticket is selected -->
+        <div class="ai-empty-state" id="emptyState">
+        <div class="ai-empty-logo">
+            <span class="uni">uni</span><span class="flow">flow</span>
+        </div>
+        <div class="ai-empty-title">Administration Inbox</div>
+        <div class="ai-empty-sub">Choose a student inquiry from the left panel to review the case history and send an official response.</div>
+        </div>
+
+        <!-- Active conversation (hidden until ticket selected) -->
+        <div id="activeConvo" style="display:none; flex:1; flex-direction:column; justify-content:space-between; overflow:hidden;">
+        <!-- Conversation header -->
+        <div class="ai-convo-header">
+            <div class="ai-convo-header-left">
+            <div class="ai-convo-avatar" id="convoAvatar">?</div>
+            <div>
+                <div class="ai-convo-name" id="convoName">—</div>
+                <div class="ai-convo-sub" id="convoSub">—</div>
+            </div>
+            </div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button class="ai-action-btn" onclick="markResolved()">Mark Resolved ✓</button>
+            <button class="ai-action-btn" style="color:var(--ai-text-muted);" onclick="escalateTicket()">Escalate ↑</button>
+            </div>
+        </div>
+
+        <!-- Message history -->
+        <div class="ai-message-area" id="messageArea"></div>
+
+        <!-- Reply composer -->
+        <div class="ai-reply-area">
+            <div class="ai-reply-label">Reply as Student Affairs</div>
+            <div class="ai-reply-box">
+            <textarea
+                id="replyTextarea"
+                class="ai-reply-textarea"
+                placeholder="Type your official reply here…"
+                maxlength="1000"
+                oninput="updateCharCount()"
+                onkeydown="handleReplyKey(event)"
+            ></textarea>
+            <button class="ai-send-btn" id="sendReplyBtn" onclick="sendReply()">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                <line x1="22" y1="2" x2="11" y2="13"/>
+                <polygon points="22 2 15 22 11 13 2 9 22 2"/>
+                </svg>
+                Send Reply
+            </button>
+            </div>
+            <div class="ai-char-counter" id="charCounter">0 / 1000</div>
+        </div>
+        </div>
+
+    </div>
+    </div>
+
+    <!-- Toast container -->
+    <div id="toast-container"></div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" defer></script>
+    <script src="script.js" defer></script>
+    <script>
+    /* ================================================================
+    ADMIN INBOX — JAVASCRIPT
+    ================================================================ */
+    (function () {
+    'use strict';
+
+    /* ── 1. BROADCAST BANNER ─────────────────────────────────────── */
+    (function initBanner() {
+    const banner  = document.getElementById('broadcastBanner');
+    const closeBtn = document.getElementById('bbClose');
+    if (!closeBtn || !banner) return;
+
+    // Restore dismissed state across page loads
+    if (sessionStorage.getItem('bb_dismissed') === '1') {
+        banner.style.display = 'none';
+        return;
+    }
+
+    closeBtn.addEventListener('click', function () {
+        banner.classList.add('dismissed');
+        banner.addEventListener('animationend', function() {
+        banner.style.display = 'none';
+        }, { once: true });
+        sessionStorage.setItem('bb_dismissed', '1');
+    });
+    }());
+
+    /* ── 2. THEME TOGGLE ─────────────────────────────────────────── */
+    (function initTheme() {
+    var moonIcon = document.getElementById('aiMoonIcon');
+    var sunIcon  = document.getElementById('aiSunIcon');
+
+    function applyTheme(t) {
+        document.documentElement.setAttribute('data-theme', t);
+        document.body.classList.toggle('dc-dark', t === 'dark');
+        if (moonIcon && sunIcon) {
+        moonIcon.style.display = t === 'dark'  ? 'block' : 'none';
+        sunIcon.style.display  = t === 'light' ? 'block' : 'none';
+        }
+        localStorage.setItem('theme', t);
+    }
+
+    applyTheme(localStorage.getItem('theme') || 'light');
+
+    var btn = document.getElementById('aiThemeBtn');
+    if (btn) btn.addEventListener('click', function () {
+        var current = document.documentElement.getAttribute('data-theme') || 'light';
+        applyTheme(current === 'light' ? 'dark' : 'light');
+    });
+    }());
+
+    /* ── 3. INBOX DATA ───────────────────────────────────────────── */
+    /* Mock inbox tickets (each holds a conversation thread) */
+    var TICKETS = [
+    {
+        id: 't001', status: 'unread',
+        sender: 'Student #482', senderInitial: '4',
+        subject: 'Re-enrollment Verification Issue',
+        preview: 'My student ID keeps getting rejected during enrollment check…',
+        time: '10:42 AM',
+        messages: [
+        { from: 'student', text: 'Hello, I am having trouble verifying my student ID during re-enrollment. The portal says my profile is "awaiting verification" but I submitted all documents 3 weeks ago. My student ID is STU-482.', time: '10:36 AM' },
+        { from: 'student', text: 'Is there anything I can do to expedite the process? My course registration deadline is in 2 days.', time: '10:38 AM' },
+        ]
+    },
+    {
+        id: 't002', status: 'pending',
+        sender: 'Student #109', senderInitial: '1',
+        subject: 'Medical Leave Petition',
+        preview: 'I need to submit a formal medical leave request for this semester…',
+        time: 'Yesterday',
+        messages: [
+        { from: 'student', text: 'Good afternoon. I need to formally request a medical leave for this semester. I have been diagnosed with a condition that prevents me from attending in-person classes. I have attached supporting documentation from my physician.', time: 'Yesterday 2:14 PM' },
+        { from: 'admin', text: 'Thank you for reaching out. We have received your documentation. Please allow 3-5 business days for our medical committee to review your petition. You will receive an official response via email.', time: 'Yesterday 4:00 PM' },
+        { from: 'student', text: 'Thank you for the quick response. Should I also inform my professors directly, or will the office handle that communication?', time: 'Yesterday 4:22 PM' },
+        ]
+    },
+    {
+        id: 't003', status: 'unread',
+        sender: 'Student #731', senderInitial: '7',
+        subject: 'Grade Dispute — Data Structures',
+        preview: 'I believe my final exam grade was calculated incorrectly…',
+        time: '9:15 AM',
+        messages: [
+        { from: 'student', text: 'I received a 61 in Data Structures but based on my exam script and the marking rubric provided, I should have received at least 74. Specifically, Question 3 Part B was graded as 0 but my answer matches the model answer exactly.', time: '9:15 AM' },
+        ]
+    },
+    {
+        id: 't004', status: 'pending',
+        sender: 'Student #204', senderInitial: '2',
+        subject: 'Scholarship Eligibility Query',
+        preview: 'I wanted to ask about the merit scholarship criteria for next year…',
+        time: 'Mon',
+        messages: [
+        { from: 'student', text: 'I am currently ranked 3rd in my department and I wanted to know if I am eligible for the merit scholarship for the upcoming academic year. The scholarship page on the portal hasn\'t been updated since 2023.', time: 'Mon 11:00 AM' },
+        { from: 'admin', text: 'Hello! Yes, you are eligible based on your ranking. The scholarship portal will be updated by end of month. We recommend bookmarking the page and checking back on May 1st.', time: 'Mon 1:30 PM' },
+        ]
+    },
+    {
+        id: 't005', status: 'resolved',
+        sender: 'Student #055', senderInitial: '0',
+        subject: 'Transcript Request',
+        preview: 'My official transcript hasn\'t arrived yet despite paying the fee…',
+        time: 'Last Week',
+        messages: [
+        { from: 'student', text: 'I paid the transcript fee (Receipt #TR-2882) on April 1st. The registrar office said it takes 5 business days, but it has been 11 days with no delivery.', time: 'Apr 1' },
+        { from: 'admin', text: 'We sincerely apologize for the delay. We have located your request and escalated it to the registrar. Your transcript will be dispatched within 24 hours. You will receive a tracking number via email.', time: 'Apr 3' },
+        { from: 'student', text: 'Received it this morning. Thank you!', time: 'Apr 4' },
+        ]
+    },
+    {
+        id: 't006', status: 'unread',
+        sender: 'Student #319', senderInitial: '3',
+        subject: 'Accessibility Accommodation Request',
+        preview: 'Requesting extended time and separate room for upcoming exams…',
+        time: '8:50 AM',
+        messages: [
+        { from: 'student', text: 'I have a documented learning disability (ADHD) and require the following accommodations for the upcoming final exams: 1) 50% extended time, 2) separate quiet room. My documentation is on file with the disability office from last semester.', time: '8:50 AM' },
+        ]
+    },
+    {
+        id: 't007', status: 'pending',
+        sender: 'Student #617', senderInitial: '6',
+        subject: 'Course Prerequisite Waiver',
+        preview: 'I took an equivalent course abroad and would like a prerequisite waiver…',
+        time: 'Yesterday',
+        messages: [
+        { from: 'student', text: 'I studied abroad last year and took a course (Introduction to Algorithms) at UC Berkeley which is equivalent to CS301 here. I am attaching the transcript and course syllabus. Could I request a prerequisite waiver for CS401?', time: 'Yesterday 9:00 AM' },
+        { from: 'admin', text: 'Thank you for providing the documentation. We have forwarded it to the CS department head for course equivalency evaluation. This typically takes one week.', time: 'Yesterday 11:00 AM' },
+        ]
+    }
+    ];
+
+    var activeTicketId = null;
+    var currentFilter  = 'all';
+
+    /* ── Render ticket list ──────────────────────────────────────── */
+    function renderTicketList(filter) {
+    var list = document.getElementById('ticketList');
+    if (!list) return;
+
+    var filtered = filter === 'all'
+        ? TICKETS
+        : TICKETS.filter(function(t) { return t.status === filter; });
+
+    list.innerHTML = '';
+
+    filtered.forEach(function(ticket) {
+        var item = document.createElement('div');
+        item.className = 'ai-ticket-item' + (ticket.id === activeTicketId ? ' active' : '');
+        item.dataset.id = ticket.id;
+        item.onclick = function () { openTicket(ticket.id); };
+        
+        // Bold 'S' Avatar instead of blue dot
+        var avatarHTML = '<div class="ai-ticket-avatar ' + ticket.status + '">S' +
+                        '<div class="ai-status-indicator ' + ticket.status + '"></div></div>';
+
+        item.innerHTML =
+        avatarHTML +
+        '<div class="ai-ticket-body">' +
+            '<div class="ai-ticket-sender">' + ticket.sender + '</div>' +
+            '<div class="ai-ticket-preview">' + escHtml(ticket.preview) + '</div>' +
+        '</div>' +
+        '<div class="ai-ticket-meta">' +
+            '<span class="ai-ticket-time">' + ticket.time + '</span>' +
+            '<span class="ai-ticket-tag ' + ticket.status + '">' + capitalize(ticket.status) + '</span>' +
+        '</div>';
+        list.appendChild(item);
+    });
+
+    // Update badge
+    var unread = TICKETS.filter(function(t) { return t.status === 'unread'; }).length;
+    var badge = document.getElementById('ticketCount');
+    if (badge) badge.textContent = TICKETS.length;
+    var inboxCount = document.getElementById('inboxUnreadCount');
+    if (inboxCount) inboxCount.textContent = unread + ' Unread';
+    }
+
+    /* ── Open a ticket ───────────────────────────────────────────── */
+    function openTicket(id) {
+    var ticket = TICKETS.find(function(t) { return t.id === id; });
+    if (!ticket) return;
+
+    activeTicketId = ticket.id;
+
+    // Mark as pending if it was unread
+    if (ticket.status === 'unread') {
+        ticket.status = 'pending';
+        renderTicketList(currentFilter);
+    } else {
+        // Re-highlight active item
+        document.querySelectorAll('.ai-ticket-item').forEach(function(el) {
+        el.classList.toggle('active', el.dataset.id === id);
+        });
+    }
+
+    // Show convo pane
+    document.getElementById('emptyState').style.display  = 'none';
+    var cv = document.getElementById('activeConvo');
+    cv.style.display = 'flex';
+
+    // Populate header
+    document.getElementById('convoAvatar').textContent = 'S';
+    document.getElementById('convoAvatar').className = 'ai-convo-avatar ' + ticket.status; // inherits glow if needed
+    document.getElementById('convoName').textContent   = ticket.sender;
+    document.getElementById('convoSub').textContent    = ticket.subject + ' · Case #' + ticket.id.toUpperCase();
+
+    // Render messages
+    renderConversation(ticket);
+    }
+
+    /* ── Render full conversation ────────────────────────────────── */
+    function renderConversation(ticket) {
+    var area = document.getElementById('messageArea');
+    area.innerHTML = '';
+
+    // Date chip
+    var dateRow = document.createElement('div');
+    dateRow.className = 'ai-date-row';
+    dateRow.innerHTML = '<span class="ai-date-chip">' + escHtml(ticket.time) + '</span>';
+    area.appendChild(dateRow);
+
+    ticket.messages.forEach(function(msg) {
+        var row = document.createElement('div');
+        row.className = 'ai-msg-row ' + (msg.from === 'admin' ? 'from-admin' : 'from-student');
+        var senderLabel = msg.from === 'admin' ? 'Student Affairs' : ticket.sender;
+        row.innerHTML =
+        '<div class="ai-msg-meta">' +
+            '<span class="ai-msg-sender">' + senderLabel + '</span>' +
+            '<span class="ai-msg-time">' + msg.time + '</span>' +
+        '</div>' +
+        '<div class="ai-msg-bubble">' + escHtml(msg.text) + '</div>';
+        area.appendChild(row);
+    });
+
+    area.scrollTop = area.scrollHeight;
+    }
+
+    /* ── Filter tabs ─────────────────────────────────────────────── */
+    window.filterTickets = function (btn) {
+    document.querySelectorAll('.ai-filter-tab').forEach(function(b) { b.classList.remove('active'); });
+    btn.classList.add('active');
+    currentFilter = btn.dataset.filter;
+    renderTicketList(currentFilter);
+    };
+
+    /* ── Mark resolved ───────────────────────────────────────────── */
+    window.markResolved = function () {
+    var ticket = TICKETS.find(function(t) { return t.id === activeTicketId; });
+    if (!ticket) return;
+    ticket.status = 'resolved';
+    renderTicketList(currentFilter);
+    toast('Ticket marked as resolved.', 'success');
+    };
+
+    /* ── Escalate ────────────────────────────────────────────────── */
+    window.escalateTicket = function () {
+    toast('Ticket escalated to Vice Dean.', 'info', 3000);
+    };
+
+    /* ── SEND REPLY ──────────────────────────────────────────────── */
+    window.sendReply = function () {
+    var textarea = document.getElementById('replyTextarea');
+    var text = textarea.value.trim();
+    if (!text) { toast('Please type a reply first.', 'error', 2000); return; }
+
+    var ticket = TICKETS.find(function(t) { return t.id === activeTicketId; });
+    if (!ticket) return;
+
+    var now = new Date();
+    var timeStr = now.getHours().toString().padStart(2,'0') + ':' + now.getMinutes().toString().padStart(2,'0');
+    ticket.messages.push({ from: 'admin', text: text, time: 'Just now · ' + timeStr });
+
+    textarea.value = '';
+    updateCharCount();
+    renderConversation(ticket);
+    renderTicketList(currentFilter);
+    toast('Reply sent to ' + ticket.sender + '.', 'success', 2500);
+    };
+
+    /* Ctrl+Enter to send */
+    window.handleReplyKey = function (e) {
+    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+        e.preventDefault();
+        window.sendReply();
+    }
+    };
+
+    /* ── Char counter ────────────────────────────────────────────── */
+    window.updateCharCount = function () {
+    var ta = document.getElementById('replyTextarea');
+    var counter = document.getElementById('charCounter');
+    if (!ta || !counter) return;
+    var len = ta.value.length;
+    counter.textContent = len + ' / 1000';
+    counter.className = 'ai-char-counter' + (len > 900 ? (len >= 1000 ? ' limit' : ' warn') : '');
+    };
+
+    /* ── Toast helper ────────────────────────────────────────────── */
+    function toast(msg, type, dur) {
+    if (window.ufToast) { window.ufToast(msg, type || 'success', dur || 2500); return; }
+    // Minimal fallback
+    var tc = document.getElementById('toast-container');
+    if (!tc) return;
+    var el = document.createElement('div');
+    el.style.cssText = 'padding:12px 20px;background:#1e293b;color:#f0f4ff;border-radius:12px;font-size:13px;font-weight:600;box-shadow:0 4px 16px rgba(0,0,0,.35);pointer-events:none;opacity:1;transition:opacity .4s;';
+    el.textContent = msg;
+    tc.appendChild(el);
+    setTimeout(function(){el.style.opacity='0';setTimeout(function(){el.remove();},400);}, dur || 2500);
+    }
+
+    /* ── Utilities ───────────────────────────────────────────────── */
+    function escHtml(str) {
+    var d = document.createElement('div');
+    d.appendChild(document.createTextNode(String(str)));
+    return d.innerHTML;
+    }
+    function capitalize(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
+
+    /* ── Boot ────────────────────────────────────────────────────── */
+    document.addEventListener('DOMContentLoaded', function () {
+    renderTicketList('all');
+
+    // Load broadcast from DB if published (integration point)
+    if (window.DB && DB.getAllBroadcasts) {
+        var broadcasts = DB.getAllBroadcasts();
+        if (broadcasts && broadcasts.length > 0) {
+        var latest = broadcasts[broadcasts.length - 1];
+        var el = document.getElementById('bbTitle');
+        var sub = document.getElementById('bbSub');
+        var meta = document.getElementById('bbMeta');
+        if (el)  el.textContent  = latest.title;
+        if (sub) sub.textContent = latest.content.substring(0, 120) + (latest.content.length > 120 ? '…' : '');
+        if (meta) meta.textContent = latest.publishedBy + ' · ' + latest.publishedAt;
+        }
+    }
+    });
+
+    }());
+    </script>
+    </main> <!-- /ai-glass-layout -->
+    </body>
+    </html>
